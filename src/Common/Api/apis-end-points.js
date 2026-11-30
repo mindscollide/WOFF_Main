@@ -1,5 +1,6 @@
 // this is our base url or machine api
-const baseURL = "http://192.168.18.243"; // TRESMARK (WOF + Fraud IIS server)
+// TRESMARK (WOF + Fraud IIS server). Override locally with VITE_API_BASE_URL in .env.local (git-ignored).
+const baseURL = import.meta.env.VITE_API_BASE_URL || "http://192.168.18.243";
 
 // this is our service URLs
 const authenticationServiceURL = ":9100/WOF_Auth"; // route renamed from /ERM_Auth

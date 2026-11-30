@@ -3,3 +3,6 @@ dist
 
 # All markdown docs (CLAUDE.md, notes, handoffs) are local-machine only — never committed
 *.md
+
+# Local-only env overrides (e.g. VITE_API_BASE_URL=http://localhost)
+*.local

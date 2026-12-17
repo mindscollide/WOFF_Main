@@ -30,7 +30,13 @@ const Login = () => {
     message: "",
   });
   const [showPassword, setShowPassword] = useState(false);
+  // inline field errors (shown under each field, no toast)
+  const [fieldErrors, setFieldErrors] = useState({ UserName: "", Password: "" });
   const setCredentialHandler = (e) => {
+    // typing in a field clears its error
+    if (fieldErrors[e.target.name]) {
+      setFieldErrors({ ...fieldErrors, [e.target.name]: "" });
+    }
     if (e.target.name === "Password") {
       let numChars = e.target.value;
       let showText = "";
@@ -50,12 +56,14 @@ const Login = () => {
     // always stay on the page: an empty submit used to reload it before the
     // "enter all credentials" notification could show
     e.preventDefault();
-    if (credentials.UserName === "" || credentials.Password === "") {
-      setOpen({
-        ...open,
-        open: true,
-        message: "Please Enter All Credentials",
-      });
+    const errors = {
+      UserName: credentials.UserName.trim() === "" ? "Please enter LDAP ID" : "",
+      Password: credentials.Password === "" ? "Password must not be empty" : "",
+    };
+    setFieldErrors(errors);
+    if (errors.UserName || errors.Password) {
+      // don't call the API: the error is shown under the empty field
+      return;
     } else {
       dispatch(signIn(credentials, navigate));
     }
@@ -132,13 +140,13 @@ const Login = () => {
     <>
       <AuthLayout mode="login">
         <form onSubmit={(e) => validateHandler(e)} className={styles.form}>
-          <h1 className={styles.formTitle}>Sign in to WOFF</h1>
-          <p className={styles.formSubtitle}>Use your LDAP User ID and password</p>
+          <h2 className={styles.formTitle}>Sign in to the Portal</h2>
+          <p className={styles.formSubtitle}>Use your LDAP ID and password</p>
 
           <Input
             name="UserName"
             size="large"
-            placeholder="User ID"
+            placeholder="LDAP ID"
             prefix={<UserOutlined />}
             onChange={setCredentialHandler}
             value={credentials.UserName}
@@ -146,6 +154,9 @@ const Login = () => {
             autoComplete="off"
             className={styles.field}
           />
+          {fieldErrors.UserName ? (
+            <div className={styles.fieldError}>{fieldErrors.UserName}</div>
+          ) : null}
           <Input
             name="Password"
             size="large"
@@ -165,6 +176,9 @@ const Login = () => {
             className={`${styles.field} ${showPassword ? "" : styles.passwordInputField}`}
             type="text"
           />
+          {fieldErrors.Password ? (
+            <div className={styles.fieldError}>{fieldErrors.Password}</div>
+          ) : null}
 
           {!auth.isLoggedIn && auth.ResponseMessage !== "" ? (
             <div className={styles.error + " " + styles.fade}>

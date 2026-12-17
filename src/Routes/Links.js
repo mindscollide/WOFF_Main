@@ -1,10 +1,17 @@
 //System Admin Links
 const SystemAdminLinks = [
+  // first menu: login and the header bell open its Pending Signup Requests (sub1 / key 15)
+  {
+    menuName: "User Management",
+    icon: "icon-manage-user icon-size-one",
+    subMenu: [
+      { key: 15, name: "Pending Signup Requests", link: "/Admin/NewRequestList" },
+    ],
+  },
   {
     menuName: "Setup",
     icon: "icon-setting icon-size-one",
     subMenu: [
-      { key: 15, name: "Pending Request", link: "/Admin/NewRequestList" },
       { key: 1, name: "Borrower Type", link: "/Admin/BorrowerType" },
       {
         key: 2,

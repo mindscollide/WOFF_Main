@@ -1,5 +1,6 @@
 import React from "react";
 import { Select } from "antd";
+import { DownOutlined } from "@ant-design/icons";
 
 const SelectWithSearch = ({ optionGroup, placeholder, data, givenWidth, size }) => {
   const { Option, OptGroup } = Select;
@@ -9,6 +10,7 @@ const SelectWithSearch = ({ optionGroup, placeholder, data, givenWidth, size }) 
     size={size}
      style={{width:givenWidth}}
       showSearch
+      suffixIcon={<DownOutlined className="select-arrow" />}
       placeholder={placeholder}
       optionFilterProp="children"
       filterOption={(input, option) =>

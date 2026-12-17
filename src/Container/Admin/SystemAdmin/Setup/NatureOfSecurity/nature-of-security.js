@@ -33,6 +33,8 @@ const NatureOfSecurity = () => {
     update: false,
     delete: false,
   });
+  // asks "Are you sure you want to update this record?" before saving an edit
+  const [confirmUpdate, setConfirmUpdate] = useState(false);
   const [open, setOpen] = useState({
     flag: false,
     message: "",
@@ -89,6 +91,26 @@ const NatureOfSecurity = () => {
       Title:"",
       ID:0
     })
+  };
+  const handleConfirmUpdate = () => {
+    setConfirmUpdate(false);
+    dispatch(EditNatureOfSecurity(natureofSecurity, setnatureofSecurity, setAction, actions));
+  };
+  const updateButtonProps = {
+    primaryButton: {
+      text: "Proceed",
+      icon: null,
+      endIcon: <i className="icon-proceed icon-size-one"></i>,
+      class: "btnBorderStyledBeach",
+      click: () => handleConfirmUpdate(),
+    },
+    secondaryButton: {
+      text: "Discard",
+      icon: <i className="icon-close icon-size-one"></i>,
+      endIcon: "",
+      class: "btnBorderStyledRed",
+      click: () => setConfirmUpdate(false),
+    },
   };
   const handleDelete = () => {
     dispatch(DeleteNatureOfSecurity(natureofSecurity,setnatureofSecurity,setIsModalVisible))
@@ -206,7 +228,7 @@ const NatureOfSecurity = () => {
       <Title level={3}>Nature of Security</Title>
       <Row gutter={8}>
         <Col lg={12} md={12} sm={24}>
-          <TextField fullWidth label="Enter Nature of Security" 
+          <TextField fullWidth textLength={100} label="Enter Nature of Security" 
            value={natureofSecurity.Title}
            change={handleChange}
            size="small" required />
@@ -217,7 +239,7 @@ const NatureOfSecurity = () => {
           icon={<Search />}
           applyClass="btnDarkSolid"
           size="small"
-          click={()=>dispatch(SearchNatureOfSecurity(natureofSecurity.Title))}
+          click={()=>dispatch(SearchNatureOfSecurity(natureofSecurity.Title, () => setOpen({ flag: true, message: "Records Not Found" })))}
         />
         </Col>
         <Col lg={4} md={4} sm={24}>
@@ -243,7 +265,7 @@ const NatureOfSecurity = () => {
             icon={<Edit />}
             applyClass="btnDarkSolid"
             size="small"
-            click={()=>dispatch(EditNatureOfSecurity(natureofSecurity,setnatureofSecurity,setAction,actions))}
+            click={() => setConfirmUpdate(true)}
           />: <Button
           text="Add"
           icon={<AddIcon />}
@@ -290,6 +312,24 @@ const NatureOfSecurity = () => {
             <GroupedButtons data={buttonProps} />
           </>
         )}
+      </Modal>
+      <Modal
+        closeModal={() => setConfirmUpdate(false)}
+        modalState={confirmUpdate}
+        width={700}
+      >
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "center",
+            padding: "40px",
+          }}
+        >
+          <Title level={3} align="center">
+            Are you sure you want to update this record?
+          </Title>
+        </div>
+        <GroupedButtons data={updateButtonProps} />
       </Modal>
       <Notification setOpen={setOpen} open={open.flag} message={open.message} />
     </>

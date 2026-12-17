@@ -40,7 +40,7 @@ const Sidebar = ({ Links, ui }) => {
   useEffect(() => {
     if (ui.activeEdit) {
       if (location.pathname === "/Wof/Admin/SystemAdminApprovedCases") {
-        selectKey("sub2", "10");
+        selectKey("sub3", "10"); // Capture Write Off is the 3rd System Admin menu
       } else {
         selectKey("sub1", "2");
       }

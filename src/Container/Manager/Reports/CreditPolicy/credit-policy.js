@@ -70,7 +70,7 @@ const CreditPolicy = () => {
     let name = e.target.name;
     let value = e.target.value;
     if (id && id.includes("AdvanceClassificationID")) {
-      setForm({ ...form, ["AdvanceClassificationID"]: val.title });
+      setForm({ ...form, ["AdvanceClassificationID"]: val ? val.title : "Select" });
     } else if (name === "WOFCode") {
       setForm({ ...form, ["WOFCode"]: value });
     } else {

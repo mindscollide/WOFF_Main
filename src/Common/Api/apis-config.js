@@ -147,6 +147,8 @@ const PostSetupFormConfigs = {
   UpdateRejectionReason: "ServiceManager.UpdateRejectionReason",
   DeleteRejectionReason: "ServiceManager.DeleteRejectionReason",
   DeleteApprovalFlow: "ServiceManager.DeleteApprovalFlow",
+  AddApprovalFlow: "ServiceManager.AddApprovalFlow",
+  UpdateApprovalFlow: "ServiceManager.UpdateApprovalFlow",
   UpdateApprovalFlowForUser: "ServiceManager.UpdateApprovalFlowForUser",
   DeleteApprovalFlowForUser: "ServiceManager.DeleteApprovalFlowForUser",
 };

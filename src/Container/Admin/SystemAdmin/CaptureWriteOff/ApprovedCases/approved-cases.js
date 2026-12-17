@@ -99,11 +99,11 @@ const ApprovedCases = () => {
     let name = e.target.name;
     let value = e.target.value;
     if (id && id.includes("ManagementUnitID")) {
-      setForm({ ...form, ["ManagementUnitID"]: val.title });
+      setForm({ ...form, ["ManagementUnitID"]: val ? val.title : "Select" });
     } else if (id && id.includes("AdvanceClassificationID")) {
-      setForm({ ...form, ["AdvanceClassificationID"]: val.title });
+      setForm({ ...form, ["AdvanceClassificationID"]: val ? val.title : "Select" });
     } else if (id && id.includes("WriteOffReason")) {
-      setForm({ ...form, ["WriteOffReason"]: val.title });
+      setForm({ ...form, ["WriteOffReason"]: val ? val.title : "Select" });
     } else if (name === "WOFCode") {
       setForm({ ...form, ["WOFCode"]: value });
     } else {
@@ -154,32 +154,25 @@ const ApprovedCases = () => {
   const handleSubmit = (e, submitType) => {
     e.preventDefault();
     let FinalSendingObject = { ...form };
-    if (FinalSendingObject.AdvanceClassificationID === "Select") {
-      FinalSendingObject.AdvanceClassificationID = 0;
-    }
-    if (FinalSendingObject.WriteOffReason === "Select") {
-      FinalSendingObject.WriteOffReason = 0;
-    }
-    if (FinalSendingObject.ManagementUnitID === "Select") {
-      FinalSendingObject.ManagementUnitID = 0;
-    } else {
-      let AdvanceClassificationIDIndex =
-        setupForms.ClassificationOfAdvances.findIndex(
-          (x) => x.title === FinalSendingObject.AdvanceClassificationID
-        );
-      let WriteOffReasonIndex = setupForms.WOFReasons.findIndex(
-        (x) => x.title === FinalSendingObject.WriteOffReason
-      );
-      let ManagementUnitIDIndex = setupForms.ManagementUnits.findIndex(
-        (x) => x.title === FinalSendingObject.ManagementUnitID
-      );
-      FinalSendingObject.AdvanceClassificationID =
-        setupForms.ClassificationOfAdvances[AdvanceClassificationIDIndex].id;
-      FinalSendingObject.WriteOffReason =
-        setupForms.WOFReasons[WriteOffReasonIndex].id;
-      FinalSendingObject.ManagementUnitID =
-        setupForms.ManagementUnits[ManagementUnitIDIndex].id;
-    }
+    // map each dropdown title to its id on its own ("Select" or not found = 0);
+    // before, a chosen classification/reason was only mapped when a management unit was chosen too
+    const idOf = (list, title) => {
+      if (!title || title === "Select") return 0;
+      const found = (list || []).find((x) => x.title === title);
+      return found ? found.id : 0;
+    };
+    FinalSendingObject.AdvanceClassificationID = idOf(
+      setupForms.ClassificationOfAdvances,
+      FinalSendingObject.AdvanceClassificationID
+    );
+    FinalSendingObject.WriteOffReason = idOf(
+      setupForms.WOFReasons,
+      FinalSendingObject.WriteOffReason
+    );
+    FinalSendingObject.ManagementUnitID = idOf(
+      setupForms.ManagementUnits,
+      FinalSendingObject.ManagementUnitID
+    );
     // FinalSendingObject.DateFrom = DateSendingFormat(FinalSendingObject.DateFrom);
     // FinalSendingObject.DateTO = DateSendingFormat(FinalSendingObject.DateTO);
     console.log(FinalSendingObject);

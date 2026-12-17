@@ -1,5 +1,6 @@
 import React, { memo } from "react";
 import { Select } from "antd";
+import { DownOutlined } from "@ant-design/icons";
 import styles from "../../floating-label.module.css";
 
 const content = ["No Data Found"];
@@ -45,18 +46,33 @@ const SelectBox = memo(
       (Array.isArray(value) && value.length === 0);
     const selectedIndex = isEmptyValue
       ? undefined
-      : options.findIndex((item) => item === value);
+      : (() => {
+          // callers pass either the option itself or just its label/title
+          // (e.g. value={form.AdvanceClassificationID} holding "Loss")
+          const exact = options.findIndex((item) => item === value);
+          if (exact !== -1) return exact;
+          const label = getOptionLabel(value, propertyName) || value;
+          return options.findIndex(
+            (item) => getOptionLabel(item, propertyName) === label
+          );
+        })();
 
     const antdOptions = options.map((item, idx) => ({
       value: idx,
       label: getOptionLabel(item, propertyName),
     }));
 
+    // MUI's Autocomplete onChange was (event, newValue). Most callers read
+    // e.target.id / e.target.name (e.g. id.includes("ManagementUnitID")) to
+    // know which field changed, so pass an event-like object carrying this
+    // field's name instead of null (null made those handlers throw, so the
+    // picked value was never stored and Search sent empty filters).
+    const fieldEvent = (item) => ({
+      target: { id: name || "", name: name || "", value: item },
+    });
     const handleChange = (idx) => {
-      // MUI's Autocomplete onChange was (event, newValue) — every existing
-      // caller's handler expects that same shape, so it's preserved exactly
-      // (the event arg was never actually read by any of them).
-      change(null, idx === undefined ? null : options[idx]);
+      const item = idx === undefined ? null : options[idx];
+      change(fieldEvent(item), item);
     };
 
     return (
@@ -69,6 +85,8 @@ const SelectBox = memo(
         ) : null}
         <Select
           showSearch
+          // same arrow on every dropdown: down, flips up while open (App.less)
+          suffixIcon={<DownOutlined className="select-arrow" />}
           allowClear
           disabled={disable}
           onFocus={focus}
@@ -83,7 +101,7 @@ const SelectBox = memo(
           // at its own intrinsic width instead of the Col's full width.
           style={{ width: width ? width : "100%" }}
           onChange={handleChange}
-          onClear={() => change(null, null)}
+          onClear={() => change(fieldEvent(null), null)}
           filterOption={(input, opt) =>
             (opt?.label ?? "").toLowerCase().includes(input.toLowerCase())
           }

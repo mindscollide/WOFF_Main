@@ -405,3 +405,16 @@ body.login-page {
 .cursor-pointer {
   cursor: pointer;
 }
+
+// Dropdown arrow, same on every select (SelectBox, FilterBar, SelectWithSearch,
+// ADayMonthCount pass suffixIcon <DownOutlined className="select-arrow" />):
+// teal down arrow, turned to point up while the list is open.
+.ant-select .select-arrow {
+  color: #035F5C;
+  font-size: 12px;
+  transition: transform 0.2s ease;
+}
+
+.ant-select-open .select-arrow {
+  transform: rotate(180deg);
+}

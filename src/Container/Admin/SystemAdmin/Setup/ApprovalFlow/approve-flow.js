@@ -12,6 +12,8 @@ import {
 import { useDispatch, useSelector } from "react-redux";
 import {
   GetApprovalFlow,
+  AddApprovalFlow,
+  UpdateApprovalFlow,
   DeleteApprovalFlow,
   SearchApprovalFlow,
   HideNotification,
@@ -30,6 +32,9 @@ const ApprovalFlow = () => {
   const { Title } = Typography;
   const dispatch = useDispatch();
   const setupForms = useSelector((state) => state.setupForms);
+  // database column sizes
+  const NAME_MAX = 100;
+  const DESCRIPTION_MAX = 300;
   const priorityOptions = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"];
   const [open, setOpen] = useState({
     flag: false,
@@ -47,6 +52,10 @@ const ApprovalFlow = () => {
     ApprovalFlowName: "",
     ApprovalFlowDescription: "",
   });
+  // asks "Are you sure you want to update this record?" before saving an edit
+  const [confirmUpdate, setConfirmUpdate] = useState(false);
+  // id of the flow waiting for delete confirmation
+  const [deleteId, setDeleteId] = useState(null);
   const [approvalFlow, setapprovalFlow] = useState({
     Id:'',
     ApprovalFlowName: "",
@@ -117,12 +126,7 @@ const ApprovalFlow = () => {
   };
 
   const deleteit = (e,record) => {
-    setState({
-      ...State,
-      Id:record.id,
-      ApprovalFlowName: record.approvalFlowName,
-      ApprovalFlowDescription: record.approvalFlowDescription,
-    })
+    setDeleteId(record.id);
     showModal();
     setAction({ ...actions,
       add: false,
@@ -152,6 +156,53 @@ const ApprovalFlow = () => {
       ...State,
     [e.target.name]: e.target.value,
     })
+  };
+  // both fields filled (not just spaces) -> Add New is enabled
+  const canSave =
+    State.ApprovalFlowName.trim() !== "" &&
+    State.ApprovalFlowDescription.trim() !== "";
+  // a flow was picked with the edit icon: the form updates it instead of adding
+  const isEditing = State.Id !== "" && State.Id !== null && State.Id !== undefined;
+  const clearForm = () =>
+    setState({ Id: "", ApprovalFlowName: "", ApprovalFlowDescription: "" });
+  const editit = (e, record) =>
+    setState({
+      Id: record.id,
+      ApprovalFlowName: record.approvalFlowName,
+      ApprovalFlowDescription: record.approvalFlowDescription,
+    });
+  const handleAdd = () => {
+    dispatch(AddApprovalFlow(State));
+    handleCancel();
+    clearForm();
+  };
+  const handleUpdate = () => {
+    setConfirmUpdate(false);
+    dispatch(UpdateApprovalFlow(State));
+    clearForm();
+  };
+  const updateButtonProps = {
+    primaryButton: {
+      text: "Proceed",
+      icon: null,
+      endIcon: <i className="icon-proceed icon-size-one"></i>,
+      class: "btnBorderStyledBeach",
+      click: () => handleUpdate(),
+    },
+    secondaryButton: {
+      text: "Discard",
+      icon: <i className="icon-close icon-size-one"></i>,
+      endIcon: "",
+      class: "btnBorderStyledRed",
+      click: () => setConfirmUpdate(false),
+    },
+  };
+  const handleDelete = () => {
+    dispatch(DeleteApprovalFlow(deleteId));
+    handleCancel();
+    setDeleteId(null);
+    // deleting the flow that was open for editing: leave edit mode
+    if (State.Id === deleteId) clearForm();
   };
   const handleUser = (e,value) => {
     let id = e.target.id !== undefined ? e.target.id : null;
@@ -230,6 +281,32 @@ const ApprovalFlow = () => {
         />
       ),
     },
+    {
+      title: "Edit",
+      dataIndex: "edit",
+      key: "edit",
+      align: "center",
+      render: (text, record) => (
+        <div
+          style={{ cursor: "pointer" }}
+          onClick={(e) => editit(e, record)}
+          className="icon-edit icon-size-one beachGreen"
+        />
+      ),
+    },
+    {
+      title: "Delete",
+      dataIndex: "delete",
+      key: "delete",
+      align: "center",
+      render: (text, record) => (
+        <div
+          style={{ cursor: "pointer" }}
+          onClick={(e) => deleteit(e, record)}
+          className="icon-trash icon-size-one pdfRed"
+        />
+      ),
+    },
   ];
   //   rows and column for modal starts
   const columnsForModal = [
@@ -268,7 +345,7 @@ const ApprovalFlow = () => {
       class: "btnBorderStyledBeach",
       size: "small",
       disable: false,
-      // click: () => dispatch(DeleteApprovalFlow(State.Id)),
+      click: () => handleAdd(),
     },
     secondaryButton: {
       text: "Cancle",
@@ -279,6 +356,13 @@ const ApprovalFlow = () => {
       disable: false,
       click: () => handleCancel(),
     },
+  };
+  const deleteFlowButtonProps = {
+    primaryButton: {
+      ...ApprovalFlowbuttonProps.primaryButton,
+      click: () => handleDelete(),
+    },
+    secondaryButton: ApprovalFlowbuttonProps.secondaryButton,
   };
   const addButtonProps = {
     primaryButton: {
@@ -364,6 +448,7 @@ const ApprovalFlow = () => {
             fullWidth
             label="Approval Flow Name"
             size="small"
+            textLength={NAME_MAX}
             required
             change={handleChange}
             value={State.ApprovalFlowName}
@@ -375,6 +460,7 @@ const ApprovalFlow = () => {
             name={"ApprovalFlowDescription"}
             label="Approval Description"
             size="small"
+            textLength={DESCRIPTION_MAX}
             required
             change={handleChange}
             value={State.ApprovalFlowDescription}
@@ -386,7 +472,7 @@ const ApprovalFlow = () => {
           icon={<Search />}
           applyClass="btnDarkSolid"
           size="small"
-          click={()=>dispatch(SearchApprovalFlow(State.ApprovalFlowName,State.ApprovalFlowDescription))}
+          click={()=>dispatch(SearchApprovalFlow(State.ApprovalFlowName,State.ApprovalFlowDescription, () => setOpen({ flag: true, message: "Records Not Found" })))}
         />
         </Col>
         <Col lg={4} md={4} sm={24}>
@@ -409,14 +495,25 @@ const ApprovalFlow = () => {
         />
         </Col>
         <Col lg={4} md={4} sm={24}>
-          <Button
-            text="Add New"
-            icon={<AddIcon />}
-            applyClass="btnDarkSolid"
-            size="small"
-            disableBtn={true}
-            click={add}
-          />
+          {isEditing ? (
+            <Button
+              text="Update"
+              icon={<Edit />}
+              applyClass="btnDarkSolid"
+              size="small"
+              disableBtn={!canSave}
+              click={() => setConfirmUpdate(true)}
+            />
+          ) : (
+            <Button
+              text="Add New"
+              icon={<AddIcon />}
+              applyClass="btnDarkSolid"
+              size="small"
+              disableBtn={!canSave}
+              click={add}
+            />
+          )}
         </Col>
         <Col style={{ marginTop: "1%" }} lg={24} md={22} sm={24}>
           <Table rows={setupForms.ApprovalFlows} columns={columns} scroll={{ x: "max-content" }} />
@@ -475,7 +572,7 @@ const ApprovalFlow = () => {
                 Are you sure you want to delete this?
               </Title>
             </div>
-            <GroupedButtons data={ApprovalFlowbuttonProps} />
+            <GroupedButtons data={deleteFlowButtonProps} />
           </>
         )}
 
@@ -576,6 +673,18 @@ const ApprovalFlow = () => {
           </Modal>
         </>
       )}
+      <Modal
+        closeModal={() => setConfirmUpdate(false)}
+        modalState={confirmUpdate}
+        width={700}
+      >
+        <div style={{ display: "flex", justifyContent: "center", padding: "40px" }}>
+          <Title level={3} align="center">
+            Are you sure you want to update this record?
+          </Title>
+        </div>
+        <GroupedButtons data={updateButtonProps} />
+      </Modal>
       <Notification setOpen={setOpen} open={open.flag} message={open.message} />
     </>
   );

@@ -59,8 +59,11 @@ const AuthLayout = ({ mode, onSwitch, switchRef, children }) => {
       } ${expanding ? styles.expanding : ""}`}
     >
       <section className={styles.formSide}>
-        <div className={styles.brand}>{APP_NAME}</div>
-        <div className={styles.formInner}>{children}</div>
+        <div className={styles.formInner}>
+          {/* portal heading, shown above "Sign in to the Portal" / "Create Account" */}
+          <h1 className={styles.portalTitle}>{APP_NAME}</h1>
+          {children}
+        </div>
       </section>
 
       {/* animated cover used when switching pages (see style.module.css) */}

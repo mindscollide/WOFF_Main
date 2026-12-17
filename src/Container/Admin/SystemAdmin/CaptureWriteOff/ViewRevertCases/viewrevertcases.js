@@ -1,4 +1,9 @@
 import React, { useEffect, useState } from "react";
+import {
+  rowMatchesSearch,
+  WRITE_OFF_SEARCH_FIELDS,
+  WRITE_OFF_DATE_FIELDS,
+} from "../../../../../Common/Functions/search-filter";
 import { Typography, Tooltip, Row, Col } from "antd";
 import {
   FilterBar,
@@ -51,6 +56,10 @@ const ViewRevertCases = () => {
   const { ListOFRevertCases, Message, Success } = writeOffCases;
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [filter, setfilter] = useState(5);
+  // the list that is loaded (filter = what the dropdown shows, loaded only on Search)
+  const [loadedFilter, setLoadedFilter] = useState(5);
+  // search text applied to the rows (set by the Search button)
+  const [appliedTerm, setAppliedTerm] = useState("");
   const [SearchTerm, setSearchTerm] = useState("");
   const [wofCustomerMasterID, setwofCustomerMasterID] = useState("");
   const handleCancel = () => setIsModalVisible(false);
@@ -244,10 +253,13 @@ const ViewRevertCases = () => {
     //   ),
     // },
   ];
-  const handleFilter = (value) => {
-    setfilter(Number(value));
+  // choosing a duration only selects it; the API is called when Search is clicked
+  const handleFilter = (value) => setfilter(Number(value));
+  // loads the list for a duration (used by Search and Reset)
+  const fetchList = (value, term = "") => {
+    setLoadedFilter(Number(value));
     dispatch(
-      ViewAllRevertedCasesForSystemAdmin(Details.userID, value, SearchTerm)
+      ViewAllRevertedCasesForSystemAdmin(Details.userID, value, term)
     );
   };
 
@@ -373,43 +385,24 @@ const ViewRevertCases = () => {
     },
   ];
   const globalSearch = (action) => {
-    if (SearchTerm !== "" && action == 1) {
-      let filteredData = rows.filter((value) => {
-        return (
-          value.miSysCode.toLowerCase().includes(SearchTerm.toLowerCase()) ||
-          value.wofCode.toLowerCase().includes(SearchTerm.toLowerCase()) ||
-          value.dateOfWriteoff
-            .toString()
-            .toLowerCase()
-            .includes(SearchTerm.toLowerCase()) ||
-          value.fraPrincipal
-            .toString()
-            .toLowerCase()
-            .includes(SearchTerm.toLowerCase()) ||
-          value.fraTotal
-            .toString()
-            .toLowerCase()
-            .includes(SearchTerm.toLowerCase()) ||
-          value.name
-            .toString()
-            .toLowerCase()
-            .includes(SearchTerm.toLowerCase()) ||
-          value.principal
-            .toString()
-            .toLowerCase()
-            .includes(SearchTerm.toLowerCase()) ||
-          value.sanctionAmount
-            .toString()
-            .toLowerCase()
-            .includes(SearchTerm.toLowerCase())
-        );
-      });
-      setrows(filteredData);
+    if (action == 1) {
+      // Search: apply the typed text, and load the chosen duration if it changed
+      setAppliedTerm(SearchTerm.trim());
+      if (filter !== loadedFilter) fetchList(filter);
     } else {
+      // Reset: clear the box and go back to "Current Month Cases"
       setSearchTerm("");
-      GenrateRows();
+      setAppliedTerm("");
+      if (filter !== 5 || loadedFilter !== 5) {
+        setfilter(5);
+        fetchList(5);
+      }
     }
   };
+  const termMatches = (value) =>
+    rowMatchesSearch(value, appliedTerm, WRITE_OFF_SEARCH_FIELDS, WRITE_OFF_DATE_FIELDS);
+  // the loaded list narrowed by the applied search text
+  const visibleRows = appliedTerm === "" ? rows : rows.filter(termMatches);
   useEffect(() => {
     dispatch(ViewAllRevertedCasesForSystemAdmin(Details.userID, 5, ""));
     dispatch(GetAdvanceClassification());
@@ -423,6 +416,7 @@ const ViewRevertCases = () => {
         <Col lg={6} md={6} sm={24} xs={24}>
           <FilterBar
             Options={options}
+            value={filter}
             change={handleFilter}
             placeholder={"Filter by Duration"}
             defaultValue={options[4].title}
@@ -458,7 +452,7 @@ const ViewRevertCases = () => {
         <div style={{ marginTop: "5%" }} />
         <Col style={{ marginTop: "2%" }} lg={24} md={24} sm={24}>
           <Table
-            rows={rows}
+            rows={visibleRows}
             columns={columns}
             // scroll={{ x: "max-content" }}
           />

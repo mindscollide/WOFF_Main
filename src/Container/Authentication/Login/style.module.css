@@ -8,7 +8,7 @@
 .formTitle {
   margin: 0 0 6px;
   color: #035F5C;
-  font-size: 28px;
+  font-size: 20px;
   font-weight: 700;
 }
 
@@ -94,4 +94,12 @@
 
 .primaryButton:active {
   transform: scale(0.97);
+}
+
+/* inline error under a field (e.g. "Password must not be empty") */
+.fieldError {
+  margin: 4px 0 0 4px;
+  color: #FC4343;
+  font-size: 12px;
+  text-align: left;
 }

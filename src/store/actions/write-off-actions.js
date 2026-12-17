@@ -193,7 +193,7 @@ const EditApprovedWriteOff = (object, navigate, setOpen, routeCheck) => {
               EditOffWriteOffSuccess(response.data.responseResult)
             );
 
-            await localStorage.setItem("parent", "sub2");
+            await localStorage.setItem("parent", "sub3");
             await localStorage.setItem("child", "10");
             navigate("/Wof/Admin/SystemAdminApprovedCases", { replace: true });
             // window.location.reload();

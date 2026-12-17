@@ -83,10 +83,10 @@ const CompleteReportsConsolidate = () => {
     let name = e.target.name;
     let value = e.target.value;
     if (id && id.includes("ManagementUnitID")) {
-      setManagementUnitIDValue(val.title);
+      setManagementUnitIDValue((val ? val.title : ""));
       let idn = 0;
       setupForms.ManagementUnits.map((data, index) => {
-        if (data.title === val.title) {
+        if (data.title === (val ? val.title : "")) {
           idn = data.id;
         }
       });
@@ -96,14 +96,14 @@ const CompleteReportsConsolidate = () => {
         "setupForms.ClassificationOfAdvances",
         setupForms.ClassificationOfAdvances
       );
-      setAdvanceClassificationIDValue(val.title);
+      setAdvanceClassificationIDValue((val ? val.title : ""));
       let idn = 0;
       setupForms.ClassificationOfAdvances.map((data, index) => {
-        if (data.title === val.title) {
+        if (data.title === (val ? val.title : "")) {
           idn = data.id;
         }
       });
-      if (val.title === "Charged Off") {
+      if ((val ? val.title : "") === "Charged Off") {
         setEnableRadio(false);
         setForm({ ...form, ["AdvanceClassificationID"]: idn, ChargeOfType: 2 });
       } else if (form.AdvanceClassificationID !== "Charged Off") {
@@ -112,10 +112,10 @@ const CompleteReportsConsolidate = () => {
       }
       // setForm({ ...form, ["AdvanceClassificationID"]: idn });
     } else if (id && id.includes("WriteOffReason")) {
-      setWriteOffReasonValue(val.title);
+      setWriteOffReasonValue((val ? val.title : ""));
       let idn = 0;
       setupForms.WOFReasons.map((data, index) => {
-        if (data.title === val.title) {
+        if (data.title === (val ? val.title : "")) {
           idn = data.id;
         }
       });

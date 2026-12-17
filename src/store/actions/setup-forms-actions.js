@@ -1877,7 +1877,7 @@ const DeleteRejectionReason = (
       });
   };
 };
-const SearchBorrowerType = (Title) => {
+const SearchBorrowerType = (Title, onEmpty) => {
   let token = JSON.parse(localStorage.getItem("token"));
   return (dispatch) => {
     dispatch(setupFormInit());
@@ -1897,7 +1897,7 @@ const SearchBorrowerType = (Title) => {
       .then(async (response) => {
         if (response.data.responseCode === 417) {
           await dispatch(refreshToken());
-          dispatch(SearchBorrowerType(Title));
+          dispatch(SearchBorrowerType(Title, onEmpty));
         } else if (response.data.responseCode === 200) {
           if (response.data.responseResult.recordFound === true) {
             let FinalArray = response.data.responseResult.list.map(
@@ -1907,7 +1907,10 @@ const SearchBorrowerType = (Title) => {
             );
             dispatch(BorrowerTypeSuccess(FinalArray));
           } else {
-            dispatch(BorrowerTypeFail(response.data));
+            // no match: empty the table instead of leaving the old rows
+            dispatch(BorrowerTypeSuccess([]));
+            // the screen shows its own "Records Not Found" message
+            if (onEmpty) onEmpty();
           }
         } else {
           dispatch(BorrowerTypeFail(response.data));
@@ -1920,7 +1923,7 @@ const SearchBorrowerType = (Title) => {
       });
   };
 };
-const SearchManagementUnit = (Title) => {
+const SearchManagementUnit = (Title, onEmpty) => {
   let token = JSON.parse(localStorage.getItem("token"));
   return (dispatch) => {
     dispatch(setupFormInit());
@@ -1940,7 +1943,7 @@ const SearchManagementUnit = (Title) => {
       .then(async (response) => {
         if (response.data.responseCode === 417) {
           await dispatch(refreshToken());
-          dispatch(SearchManagementUnit(Title));
+          dispatch(SearchManagementUnit(Title, onEmpty));
         } else if (response.data.responseCode === 200) {
           if (response.data.responseResult.recordFound === true) {
             let FinalArray = response.data.responseResult.list.map(
@@ -1950,7 +1953,10 @@ const SearchManagementUnit = (Title) => {
             );
             dispatch(ManagementUnitSuccess(FinalArray));
           } else {
-            dispatch(BorrowerTypeFail(response.data));
+            // no match: empty the table instead of leaving the old rows
+            dispatch(ManagementUnitSuccess([]));
+            // the screen shows its own "Records Not Found" message
+            if (onEmpty) onEmpty();
           }
         } else {
           dispatch(BorrowerTypeFail(response.data));
@@ -1963,7 +1969,7 @@ const SearchManagementUnit = (Title) => {
       });
   };
 };
-const SearchAddvanceClassification = (Title) => {
+const SearchAddvanceClassification = (Title, onEmpty) => {
   let token = JSON.parse(localStorage.getItem("token"));
   return (dispatch) => {
     dispatch(setupFormInit());
@@ -1986,7 +1992,7 @@ const SearchAddvanceClassification = (Title) => {
       .then(async (response) => {
         if (response.data.responseCode === 417) {
           await dispatch(refreshToken());
-          dispatch(SearchAddvanceClassification(Title));
+          dispatch(SearchAddvanceClassification(Title, onEmpty));
         } else if (response.data.responseCode === 200) {
           if (response.data.responseResult.recordFound === true) {
             let FinalArray = response.data.responseResult.list.map(
@@ -1996,7 +2002,10 @@ const SearchAddvanceClassification = (Title) => {
             );
             dispatch(AdvanceClassificationSuccess(FinalArray));
           } else {
-            dispatch(BorrowerTypeFail(response.data));
+            // no match: empty the table instead of leaving the old rows
+            dispatch(AdvanceClassificationSuccess([]));
+            // the screen shows its own "Records Not Found" message
+            if (onEmpty) onEmpty();
           }
         } else {
           dispatch(BorrowerTypeFail(response.data));
@@ -2009,7 +2018,7 @@ const SearchAddvanceClassification = (Title) => {
       });
   };
 };
-const SearchNatureOfCharge = (Title) => {
+const SearchNatureOfCharge = (Title, onEmpty) => {
   let token = JSON.parse(localStorage.getItem("token"));
   return (dispatch) => {
     dispatch(setupFormInit());
@@ -2029,7 +2038,7 @@ const SearchNatureOfCharge = (Title) => {
       .then(async (response) => {
         if (response.data.responseCode === 417) {
           await dispatch(refreshToken());
-          dispatch(SearchNatureOfCharge(Title));
+          dispatch(SearchNatureOfCharge(Title, onEmpty));
         } else if (response.data.responseCode === 200) {
           if (response.data.responseResult.recordFound === true) {
             let FinalArray = response.data.responseResult.list.map(
@@ -2039,7 +2048,10 @@ const SearchNatureOfCharge = (Title) => {
             );
             dispatch(NatureofChargeSuccess(FinalArray));
           } else {
-            dispatch(BorrowerTypeFail(response.data));
+            // no match: empty the table instead of leaving the old rows
+            dispatch(NatureofChargeSuccess([]));
+            // the screen shows its own "Records Not Found" message
+            if (onEmpty) onEmpty();
           }
         } else {
           dispatch(BorrowerTypeFail(response.data));
@@ -2052,7 +2064,7 @@ const SearchNatureOfCharge = (Title) => {
       });
   };
 };
-const SearchNatureOfSecurity = (Title) => {
+const SearchNatureOfSecurity = (Title, onEmpty) => {
   let token = JSON.parse(localStorage.getItem("token"));
   return (dispatch) => {
     dispatch(setupFormInit());
@@ -2072,7 +2084,7 @@ const SearchNatureOfSecurity = (Title) => {
       .then(async (response) => {
         if (response.data.responseCode === 417) {
           await dispatch(refreshToken());
-          dispatch(SearchNatureOfSecurity(Title));
+          dispatch(SearchNatureOfSecurity(Title, onEmpty));
         } else if (response.data.responseCode === 200) {
           if (response.data.responseResult.recordFound === true) {
             let FinalArray = response.data.responseResult.list.map(
@@ -2082,7 +2094,10 @@ const SearchNatureOfSecurity = (Title) => {
             );
             dispatch(NatureOfSecuritySuccess(FinalArray));
           } else {
-            dispatch(BorrowerTypeFail(response.data));
+            // no match: empty the table instead of leaving the old rows
+            dispatch(NatureOfSecuritySuccess([]));
+            // the screen shows its own "Records Not Found" message
+            if (onEmpty) onEmpty();
           }
         } else {
           dispatch(BorrowerTypeFail(response.data));
@@ -2095,7 +2110,7 @@ const SearchNatureOfSecurity = (Title) => {
       });
   };
 };
-const SearchWOFReason = (Title) => {
+const SearchWOFReason = (Title, onEmpty) => {
   let token = JSON.parse(localStorage.getItem("token"));
   return (dispatch) => {
     dispatch(setupFormInit());
@@ -2115,7 +2130,7 @@ const SearchWOFReason = (Title) => {
       .then(async (response) => {
         if (response.data.responseCode === 417) {
           await dispatch(refreshToken());
-          dispatch(SearchWOFReason(Title));
+          dispatch(SearchWOFReason(Title, onEmpty));
         } else if (response.data.responseCode === 200) {
           if (response.data.responseResult.recordFound === true) {
             let FinalArray = response.data.responseResult.list.map(
@@ -2125,7 +2140,10 @@ const SearchWOFReason = (Title) => {
             );
             dispatch(WOFReasonSuccess(FinalArray));
           } else {
-            dispatch(BorrowerTypeFail(response.data));
+            // no match: empty the table instead of leaving the old rows
+            dispatch(WOFReasonSuccess([]));
+            // the screen shows its own "Records Not Found" message
+            if (onEmpty) onEmpty();
           }
         } else {
           dispatch(BorrowerTypeFail(response.data));
@@ -2138,7 +2156,7 @@ const SearchWOFReason = (Title) => {
       });
   };
 };
-const SearchApprovalReason = (Title) => {
+const SearchApprovalReason = (Title, onEmpty) => {
   let token = JSON.parse(localStorage.getItem("token"));
   return (dispatch) => {
     dispatch(setupFormInit());
@@ -2158,7 +2176,7 @@ const SearchApprovalReason = (Title) => {
       .then(async (response) => {
         if (response.data.responseCode === 417) {
           await dispatch(refreshToken());
-          dispatch(SearchApprovalReason(Title));
+          dispatch(SearchApprovalReason(Title, onEmpty));
         } else if (response.data.responseCode === 200) {
           if (response.data.responseResult.recordFound === true) {
             let FinalArray = response.data.responseResult.list.map(
@@ -2168,7 +2186,10 @@ const SearchApprovalReason = (Title) => {
             );
             dispatch(ApprovalReasonSuccess(FinalArray));
           } else {
-            dispatch(BorrowerTypeFail(response.data));
+            // no match: empty the table instead of leaving the old rows
+            dispatch(ApprovalReasonSuccess([]));
+            // the screen shows its own "Records Not Found" message
+            if (onEmpty) onEmpty();
           }
         } else {
           dispatch(BorrowerTypeFail(response.data));
@@ -2181,7 +2202,7 @@ const SearchApprovalReason = (Title) => {
       });
   };
 };
-const SearchRejectionReason = (Title) => {
+const SearchRejectionReason = (Title, onEmpty) => {
   let token = JSON.parse(localStorage.getItem("token"));
   return (dispatch) => {
     dispatch(setupFormInit());
@@ -2201,7 +2222,7 @@ const SearchRejectionReason = (Title) => {
       .then(async (response) => {
         if (response.data.responseCode === 417) {
           await dispatch(refreshToken());
-          dispatch(SearchRejectionReason(Title));
+          dispatch(SearchRejectionReason(Title, onEmpty));
         } else if (response.data.responseCode === 200) {
           if (response.data.responseResult.recordFound === true) {
             let FinalArray = response.data.responseResult.list.map(
@@ -2211,7 +2232,10 @@ const SearchRejectionReason = (Title) => {
             );
             dispatch(RejectionReasonSuccess(FinalArray));
           } else {
-            dispatch(BorrowerTypeFail(response.data));
+            // no match: empty the table instead of leaving the old rows
+            dispatch(RejectionReasonSuccess([]));
+            // the screen shows its own "Records Not Found" message
+            if (onEmpty) onEmpty();
           }
         } else {
           dispatch(BorrowerTypeFail(response.data));
@@ -2295,8 +2319,9 @@ const DeleteApprovalFlow = (ID) => {
         } else if (response.data.responseCode === 200) {
           console.log(response);
           if (response.data.responseResult.recordFound === true) {
-            console.log(response.data.responseResult);
-            // dispatch(ShowNotification(response.data.responseResult.recordMessage))
+            dispatch(
+              ShowNotification(response.data.responseResult.recordMessage)
+            );
           } else {
             dispatch(BorrowerTypeFail(response.data));
           }
@@ -2311,7 +2336,81 @@ const DeleteApprovalFlow = (ID) => {
       });
   };
 };
-const SearchApprovalFlow = (ApprovalFlowName, ApprovalFlowDescription) => {
+const AddApprovalFlow = (flow) => {
+  let token = JSON.parse(localStorage.getItem("token"));
+  return (dispatch) => {
+    dispatch(setupFormInit());
+    let PostData = { ApprovalFlowName: flow.ApprovalFlowName.trim(), ApprovalFlowDescription: flow.ApprovalFlowDescription.trim() };
+    let form = new FormData();
+    form.append("RequestMethod", PostSetupFormConfigs.AddApprovalFlow);
+    form.append("RequestData", JSON.stringify(PostData));
+    axios({
+      method: "post",
+      url: SetupFormApi,
+      data: form,
+      headers: {
+        _token: token,
+      },
+    })
+      .then(async (response) => {
+        if (response.data.responseCode === 417) {
+          await dispatch(refreshToken());
+          dispatch(AddApprovalFlow(flow));
+        } else if (response.data.responseCode === 200) {
+          // show the backend's message both when saved and when rejected
+          // (duplicate name, too long...); the screen reloads the list
+          dispatch(
+            ShowNotification(response.data.responseResult.recordMessage)
+          );
+        } else {
+          dispatch(BorrowerTypeFail(response.data));
+        }
+      })
+      .catch((response) => {
+        dispatch(setupFormFail());
+        console.log(response);
+        dispatch(SomeThingWentWrong(response));
+      });
+  };
+};
+const UpdateApprovalFlow = (flow) => {
+  let token = JSON.parse(localStorage.getItem("token"));
+  return (dispatch) => {
+    dispatch(setupFormInit());
+    let PostData = { ID: Number(flow.Id), ApprovalFlowName: flow.ApprovalFlowName.trim(), ApprovalFlowDescription: flow.ApprovalFlowDescription.trim() };
+    let form = new FormData();
+    form.append("RequestMethod", PostSetupFormConfigs.UpdateApprovalFlow);
+    form.append("RequestData", JSON.stringify(PostData));
+    axios({
+      method: "post",
+      url: SetupFormApi,
+      data: form,
+      headers: {
+        _token: token,
+      },
+    })
+      .then(async (response) => {
+        if (response.data.responseCode === 417) {
+          await dispatch(refreshToken());
+          dispatch(UpdateApprovalFlow(flow));
+        } else if (response.data.responseCode === 200) {
+          // show the backend's message both when saved and when rejected
+          // (duplicate name, too long...); the screen reloads the list
+          dispatch(
+            ShowNotification(response.data.responseResult.recordMessage)
+          );
+        } else {
+          dispatch(BorrowerTypeFail(response.data));
+        }
+      })
+      .catch((response) => {
+        dispatch(setupFormFail());
+        console.log(response);
+        dispatch(SomeThingWentWrong(response));
+      });
+  };
+};
+const SearchApprovalFlow = (ApprovalFlowName, ApprovalFlowDescription, onEmpty) => {
   let token = JSON.parse(localStorage.getItem("token"));
   return (dispatch) => {
     dispatch(setupFormInit());
@@ -2346,7 +2445,10 @@ const SearchApprovalFlow = (ApprovalFlowName, ApprovalFlowDescription) => {
             );
             dispatch(ApprovalFlowSuccess(FinalArray));
           } else {
-            dispatch(BorrowerTypeFail(response.data));
+            // no match: empty the table instead of leaving the old rows
+            dispatch(ApprovalFlowSuccess([]));
+            // the screen shows its own "Records Not Found" message
+            if (onEmpty) onEmpty();
           }
         } else {
           dispatch(BorrowerTypeFail(response.data));
@@ -2803,6 +2905,8 @@ export {
   SearchRejectionReason,
   GetApprovalFlow,
   DeleteApprovalFlow,
+  AddApprovalFlow,
+  UpdateApprovalFlow,
   SearchApprovalFlow,
   GetApprovalFlowForEdit,
   UpdateApprovalFlowForEdit,

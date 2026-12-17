@@ -1,6 +1,7 @@
 import React from "react";
 
 import { Select } from "antd";
+import { DownOutlined } from "@ant-design/icons";
 
 const ADayMonthCount = ({size,givenWidth,placeholder,data}) => {
   console.log(data)
@@ -23,6 +24,7 @@ const ADayMonthCount = ({size,givenWidth,placeholder,data}) => {
         style={{ width: givenWidth }}
         mode="multiple"
         allowClear
+        suffixIcon={<DownOutlined className="select-arrow" />}
         placeholder={placeholder}
         // defaultValue={["a10", "c12"]}
         onChange={handleChange}

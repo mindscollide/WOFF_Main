@@ -43,6 +43,8 @@ const SignUp = () => {
   const [btnDisable, setbtnDisable] = useState(false);
   const [emailAfterVerify, setEmailAfterVerify] = useState();
   const [emailAfterVerifyError, setEmailAfterVerifyError] = useState("");
+  // step 1 inline errors, shown under the LDAP ID / password field (no toast)
+  const [stepOneErrors, setStepOneErrors] = useState({ ldap: "", password: "" });
   const navigate = useNavigate();
   const [open, setOpen] = useState({
     open: false,
@@ -210,6 +212,12 @@ const SignUp = () => {
 
     let fieldName = e.target.name;
     let fieldValue = e.target.value;
+    // typing clears that field's inline error
+    if (fieldName === "emailAddress" && stepOneErrors.ldap) {
+      setStepOneErrors({ ...stepOneErrors, ldap: "" });
+    } else if (fieldName === "password" && stepOneErrors.password) {
+      setStepOneErrors({ ...stepOneErrors, password: "" });
+    }
 
     switch (fieldName) {
       case "emailAddress":
@@ -562,7 +570,14 @@ const SignUp = () => {
   }, [roles]);
   // set verify email password
   const verifyEmailPassword = (email, password) => {
-    console.log("done", email, password);
+    // check both fields before calling the API: an empty one gets its own
+    // message under it, and no request / auto-hiding toast is sent
+    const errors = {
+      ldap: !email || String(email).trim() === "" ? "Please enter LDAP ID" : "",
+      password: !password ? "Password must not be empty" : "",
+    };
+    setStepOneErrors(errors);
+    if (errors.ldap || errors.password) return;
     function validateEmail(email) {
       const re = /([a-zA-Z0-9]+)([\.{1}])?([a-zA-Z0-9]+)\@hbl([\.])com/g;
       return re.test(String(email).toLowerCase());
@@ -616,7 +631,7 @@ const SignUp = () => {
         switchRef={switchToLogin}
       >
         <div className={styles.signupForm}>
-          <h1 className={styles.formTitle}>Create Account</h1>
+          <h2 className={styles.formTitle}>Create Account</h2>
           <p className={styles.formSubtitle}>
             Send a signup request with your LDAP ID
           </p>
@@ -636,6 +651,9 @@ const SignUp = () => {
                   <i className="icon-user icon-size-one"></i>
                 </span>
               </div>
+              {stepOneErrors.ldap ? (
+                <div className={styles.fieldError}>{stepOneErrors.ldap}</div>
+              ) : null}
               <InputWithBtn
                 placeholder="Enter Password"
                 onchange={setFieldsHandler}
@@ -660,6 +678,9 @@ const SignUp = () => {
                   )
                 }
               />
+              {stepOneErrors.password ? (
+                <div className={styles.fieldError}>{stepOneErrors.password}</div>
+              ) : null}
               {/* ErrorBar of Email */}
               {credentials.password.isFail && (
                 <ErrorBar errorText="This is a error" />

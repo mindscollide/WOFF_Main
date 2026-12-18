@@ -1227,12 +1227,12 @@ const EditApprovedCases = () => {
         additionalDetailsSection.DateOfApproval == null ||
         additionalDetailsSection.DateOfApproval == ""
       ) {
-        setOpenApproval((prev) => !prev);
+        setOpenApproval(true);
       } else if (
         additionalDetailsSection.DateOfWriteoff == null ||
         additionalDetailsSection.DateOfWriteoff == ""
       ) {
-        setOpenWriteoff((prev) => !prev);
+        setOpenWriteoff(true);
       } else {
         if (FinalObject.Accounts.length !== 0) {
           if (saveValue == 0) {
@@ -1782,7 +1782,7 @@ const EditApprovedCases = () => {
                 disable
                 isUpperCase={true}
                 change={misysSectionHandler}
-                label="Misys Customer Code"
+                label="Bank Customer Code"
                 fullWidth
                 size="small"
                 textLength={6}

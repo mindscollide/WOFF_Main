@@ -228,7 +228,7 @@ const AuditTrial = () => {
           <TextField fullWidth label="WOF Code" size="small" />
         </Col>
         <Col lg={4} md={4} sm={24}>
-          <TextField fullWidth label="MISYS Customer Code" size="small" />
+          <TextField fullWidth label="Bank Customer Code" size="small" />
         </Col>
         <Col lg={4} md={4} sm={24}>
           <TextField fullWidth label="Borrower NPL Code" size="small" />

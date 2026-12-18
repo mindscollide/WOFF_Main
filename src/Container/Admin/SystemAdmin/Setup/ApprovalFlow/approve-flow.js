@@ -115,9 +115,11 @@ const ApprovalFlow = () => {
   const modalDelete = (e,record) => {
     console.log(record)
     showModal();
+    // addRole stays true: the Add User modal remains open behind the prompt
     setAction({ ...actions,
       add: false,
       delete: false,
+      addRole: true,
       modalDelete: true });
       setupdateApprovalFlowForEdit({
         ...updateApprovalFlowForEdit,
@@ -151,6 +153,9 @@ const ApprovalFlow = () => {
       modalDelete: false,
     });
   };
+  // closes only the "delete this user?" prompt; the Add User modal behind it stays open
+  const closeDeleteUserPrompt = () =>
+    setAction((prev) => ({ ...prev, modalDelete: false }));
   const handleChange = (e) => {
     setState({
       ...State,
@@ -407,7 +412,7 @@ const ApprovalFlow = () => {
       class: "btnBorderStyledRed",
       size: "small",
       disable: false,
-      click: () => handleCancel(),
+      click: () => closeDeleteUserPrompt(),
     },
   };
   useEffect(() => {
@@ -421,9 +426,13 @@ const ApprovalFlow = () => {
     }
   }, [setupForms.ShowNotification]);
   useEffect(() => {
+    // the lists just reloaded (opened, user added or removed): start the user
+    // and priority boxes empty again, not just the user one
     setupdateApprovalFlowForEdit({
       ...updateApprovalFlowForEdit,
       ID:setupForms.ApprovalFlowsForEdit.id?setupForms.ApprovalFlowsForEdit.id:null,
+      UserID:null,
+      ApprovalFlowPriority:null,
     })
     setapprovalFlow({
       ...approvalFlow,
@@ -652,7 +661,7 @@ const ApprovalFlow = () => {
       {actions.modalDelete && (
         <>
           <Modal
-            closeModal={handleCancel}
+            closeModal={closeDeleteUserPrompt}
             modalState={isModalVisible}
             width={700}
           >

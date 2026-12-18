@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import styles from "./style.module.css";
 import { Typography, Space, Radio, Row, Col } from "antd";
 import {
@@ -50,6 +50,7 @@ const BalanceSheetFormat = () => {
   });
   // data states
   const [enableRadio, setEnableRadio] = useState(true);
+  const [chargeOffError, setChargeOffError] = useState(false);
   const [form, setForm] = useState({
     DateFrom: "",
     DateTO: "",
@@ -71,7 +72,20 @@ const BalanceSheetFormat = () => {
     if (id && id.includes("AdvanceClassificationID")) {
       setForm({ ...form, ["AdvanceClassificationID"]: val ? val.title : "Select" });
     } else if (name === "WOFCode") {
-      setForm({ ...form, ["WOFCode"]: value });
+      // WOF Code: letters and digits, up to 6
+      setForm({ ...form, ["WOFCode"]: value.replace(/[^a-zA-Z0-9]/g, "").slice(0, 6) });
+    } else if (name === "ChargeOfType") {
+      setChargeOffError(false);
+      setForm({ ...form, ChargeOfType: value });
+    } else if (name === "MiSysCustomerCode") {
+      // Bank Customer Code: letters and digits, up to 6
+      setForm({ ...form, [name]: value.replace(/[^a-zA-Z0-9]/g, "").slice(0, 6) });
+    } else if (name === "BorrowserNPLCode") {
+      // Borrower NPL Code: letters and digits, up to 7
+      setForm({ ...form, [name]: value.replace(/[^a-zA-Z0-9]/g, "").slice(0, 7) });
+    } else if (name === "NameOfSponsor") {
+      // Name of Borrower: letters (and spaces between words), up to 100
+      setForm({ ...form, [name]: value.replace(/[^a-zA-Z ]/g, "").slice(0, 100) });
     } else {
       setForm({ ...form, [name]: value });
     }
@@ -79,11 +93,8 @@ const BalanceSheetFormat = () => {
   const ammountFieldHandler = (e) => {
     let name = e.target.name;
     let value = e.target.value;
-    if (String(Number(e.target.value)).length <= 17) {
-      setForm({ ...form, [name]: NumberFormater(value) });
-    } else {
-      console.log("Greater");
-    }
+    // the box stops at 15 digits before the decimal (999,999,999,999,999.99)
+    setForm({ ...form, [name]: value === "" ? 0 : NumberFormater(value) });
   };
   const datehandler = (e, val) => {
     if (
@@ -120,6 +131,15 @@ const BalanceSheetFormat = () => {
   };
   const handleSubmit = (e, submitType) => {
     e.preventDefault();
+    // Charged Off needs New or Old Charge-Off picked
+    if (
+      !enableRadio &&
+      form.ChargeOfType !== 2 &&
+      form.ChargeOfType !== 3
+    ) {
+      setChargeOffError(true);
+      return;
+    }
     // make api call here
     let tempData = { ...form };
     // console.log(tempData);
@@ -148,16 +168,21 @@ const BalanceSheetFormat = () => {
     }
   };
   useEffect(() => {
+    setChargeOffError(false);
     if (form.AdvanceClassificationID === "Charged Off") {
+      // enabled, and the user must pick New or Old Charge-Off
       setEnableRadio(false);
-      setForm({ ...form, ChargeOfType: 2 });
-    } else if (form.AdvanceClassificationID !== "Charged Off") {
+      setForm({ ...form, ChargeOfType: 0 });
+    } else {
+      // any other value: disabled and nothing selected
       setEnableRadio(true);
       setForm({ ...form, ChargeOfType: 1 });
     }
   }, [form.AdvanceClassificationID]);
 
   // add keys in rows and set the rows in state
+  // the list as it was when this screen opened
+  const initialList = useRef(reports.balanceSheetReport);
   useEffect(() => {
     var addedKey, data;
     if (reports.isRecordFound) {
@@ -169,11 +194,20 @@ const BalanceSheetFormat = () => {
     }
     setRows(addedKey);
     console.log("balcne", addedKey);
-    setOpen({
-      ...open,
-      open: true,
-      message: reports.recordMessage,
-    });
+    // a message only when nothing was found, and only for a search made on this
+    // screen (the store still holds the last report's result when you arrive,
+    // which showed "Record Found" on opening any report)
+    if (
+      reports.balanceSheetReport !== initialList.current &&
+      !reports.isRecordFound &&
+      reports.recordMessage
+    ) {
+      setOpen({
+        ...open,
+        open: true,
+        message: reports.recordMessage,
+      });
+    }
     // setForm(JSON.parse(JSON.stringify(structure)));
   }, [reports.balanceSheetReport]);
   useEffect(() => {
@@ -225,6 +259,7 @@ const BalanceSheetFormat = () => {
                     fullWidth
                     Label="FRA Total From"
                     size="small"
+                    numLength={15}
                     name="AmountFrom"
                     value={form.AmountFrom}
                     change={ammountFieldHandler}
@@ -234,6 +269,7 @@ const BalanceSheetFormat = () => {
                     fullWidth
                     Label="FRA Total To"
                     size="small"
+                    numLength={15}
                     name="AmountTo"
                     value={form.AmountTo}
                     change={ammountFieldHandler}
@@ -249,7 +285,7 @@ const BalanceSheetFormat = () => {
                   value={form.MiSysCustomerCode}
                   change={fieldsHandler}
                   fullWidth
-                  label="MISYS Customer Code"
+                  label="Bank Customer Code"
                   size="small"
                 />
               </Col>
@@ -322,7 +358,10 @@ const BalanceSheetFormat = () => {
               </Col>
               <Col lg={6} md={6} sm={24} align="left">
                 <label>
-                  <b>Charge Off</b>
+                  <b>
+                    Charge Off
+                    {!enableRadio ? <span style={{ color: "red" }}> *</span> : null}
+                  </b>
                 </label>
                 <br />
                 <Radio.Group
@@ -338,6 +377,11 @@ const BalanceSheetFormat = () => {
                     Old Charge-Off
                   </Radio>
                 </Radio.Group>
+                {chargeOffError ? (
+                  <div style={{ color: "#FC4343", fontSize: "0.75rem" }}>
+                    Please select New Charge-Off or Old Charge-Off
+                  </div>
+                ) : null}
               </Col>
               <Col lg={6} md={6} sm={24}>
                 <div style={{ marginTop: "9%" }} />

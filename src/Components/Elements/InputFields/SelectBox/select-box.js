@@ -38,6 +38,12 @@ const SelectBox = memo(
     focus,
     propertyName,
     disable,
+    // nativeRequired: let the browser block the form's submit with its own
+    // "Please fill out this field" bubble while nothing is picked
+    nativeRequired,
+    // error / helperText: red border and a message under the field
+    error,
+    helperText,
   }) => {
     const options = option ? option : content;
     const isEmptyValue =
@@ -75,8 +81,12 @@ const SelectBox = memo(
       change(fieldEvent(item), item);
     };
 
+    const hasValue = selectedIndex !== undefined && selectedIndex !== -1;
     return (
-      <div className={label ? styles.wrapper : undefined}>
+      <div
+        className={label ? styles.wrapper : undefined}
+        style={nativeRequired ? { position: "relative" } : undefined}
+      >
         {label ? (
           <span className={styles.floatingLabel}>
             {label}
@@ -91,6 +101,7 @@ const SelectBox = memo(
           disabled={disable}
           onFocus={focus}
           id={name}
+          status={error ? "error" : undefined}
           value={selectedIndex === -1 ? undefined : selectedIndex}
           placeholder={placeholder && placeholder}
           size="large"
@@ -106,6 +117,33 @@ const SelectBox = memo(
             (opt?.label ?? "").toLowerCase().includes(input.toLowerCase())
           }
         />
+        {nativeRequired ? (
+          // invisible stand-in the browser can validate (antd's Select has no
+          // native input that takes part in form validation)
+          <input
+            tabIndex={-1}
+            aria-hidden="true"
+            required
+            value={hasValue ? "picked" : ""}
+            onChange={() => {}}
+            style={{
+              position: "absolute",
+              left: 12,
+              bottom: 0,
+              width: 1,
+              height: 1,
+              opacity: 0,
+              pointerEvents: "none",
+              border: 0,
+              padding: 0,
+            }}
+          />
+        ) : null}
+        {error && helperText ? (
+          <div style={{ color: "#FC4343", fontSize: "0.75rem" }}>
+            {helperText}
+          </div>
+        ) : null}
       </div>
     );
   }

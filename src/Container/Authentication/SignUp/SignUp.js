@@ -638,7 +638,11 @@ const SignUp = () => {
           {/* first step code */}
           {auth.isError ? (
             <>
-              <div className={styles.ldapField}>
+              <div
+                className={`${styles.ldapField} ${
+                  stepOneErrors.ldap ? styles.ldapFieldError : ""
+                }`}
+              >
                 <Input
                   onChange={setFieldsHandler}
                   placeholder="Enter LDAP ID"
@@ -652,7 +656,11 @@ const SignUp = () => {
                 </span>
               </div>
               {stepOneErrors.ldap ? (
-                <div className={styles.fieldError}>{stepOneErrors.ldap}</div>
+                <div
+                  className={`${styles.fieldError} ${styles.fieldErrorAfterLdap}`}
+                >
+                  {stepOneErrors.ldap}
+                </div>
               ) : null}
               <InputWithBtn
                 placeholder="Enter Password"

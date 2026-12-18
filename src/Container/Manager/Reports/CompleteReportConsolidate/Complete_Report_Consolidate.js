@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import styles from "./style.module.css";
 import { Typography, Space, Radio, Row, Col } from "antd";
 import {
@@ -54,6 +54,7 @@ const CompleteReportsConsolidate = () => {
   var [rows, setRows] = useState([]);
   const [submitType, setsubmitType] = useState(1);
   const [enableRadio, setEnableRadio] = useState(true);
+  const [chargeOffError, setChargeOffError] = useState(false);
   const [form, setForm] = useState({
     DateFrom: "",
     DateTO: "",
@@ -104,10 +105,14 @@ const CompleteReportsConsolidate = () => {
         }
       });
       if ((val ? val.title : "") === "Charged Off") {
+        // enabled, and the user must pick New or Old Charge-Off
         setEnableRadio(false);
-        setForm({ ...form, ["AdvanceClassificationID"]: idn, ChargeOfType: 2 });
-      } else if (form.AdvanceClassificationID !== "Charged Off") {
+        setChargeOffError(false);
+        setForm({ ...form, ["AdvanceClassificationID"]: idn, ChargeOfType: 0 });
+      } else {
+        // any other value (or cleared): disabled and nothing selected
         setEnableRadio(true);
+        setChargeOffError(false);
         setForm({ ...form, ["AdvanceClassificationID"]: idn, ChargeOfType: 1 });
       }
       // setForm({ ...form, ["AdvanceClassificationID"]: idn });
@@ -121,7 +126,20 @@ const CompleteReportsConsolidate = () => {
       });
       setForm({ ...form, ["WriteOffReason"]: idn });
     } else if (name === "WOFCode") {
-      setForm({ ...form, ["WOFCode"]: value });
+      // WOF Code: letters and digits, up to 6
+      setForm({ ...form, ["WOFCode"]: value.replace(/[^a-zA-Z0-9]/g, "").slice(0, 6) });
+    } else if (name === "ChargeOfType") {
+      setChargeOffError(false);
+      setForm({ ...form, ChargeOfType: value });
+    } else if (name === "MiSysCustomerCode") {
+      // Bank Customer Code: letters and digits, up to 6
+      setForm({ ...form, [name]: value.replace(/[^a-zA-Z0-9]/g, "").slice(0, 6) });
+    } else if (name === "BorrowserNPLCode") {
+      // Borrower NPL Code: letters and digits, up to 7
+      setForm({ ...form, [name]: value.replace(/[^a-zA-Z0-9]/g, "").slice(0, 7) });
+    } else if (name === "NameOfSponsor") {
+      // Name of Borrower: letters (and spaces between words), up to 100
+      setForm({ ...form, [name]: value.replace(/[^a-zA-Z ]/g, "").slice(0, 100) });
     } else {
       setForm({ ...form, [name]: value });
     }
@@ -147,11 +165,8 @@ const CompleteReportsConsolidate = () => {
   const ammountFieldHandler = (e) => {
     let name = e.target.name;
     let value = e.target.value;
-    if (String(Number(e.target.value)).length <= 17) {
-      setForm({ ...form, [name]: NumberFormater(value) });
-    } else {
-      console.log("Greater");
-    }
+    // the box stops at 15 digits before the decimal (999,999,999,999,999.99)
+    setForm({ ...form, [name]: value === "" ? 0 : NumberFormater(value) });
   };
   const CNIChandler = (e) => {
     let name = e.target.name;
@@ -172,6 +187,15 @@ const CompleteReportsConsolidate = () => {
   // dispatch action here to make api post request
   const handleSubmit = (e, submitType) => {
     e.preventDefault();
+    // Charged Off needs New or Old Charge-Off picked
+    if (
+      !enableRadio &&
+      form.ChargeOfType !== 2 &&
+      form.ChargeOfType !== 3
+    ) {
+      setChargeOffError(true);
+      return;
+    }
     let FinalSendingObject = { ...form };
     // if (FinalSendingObject.AdvanceClassificationID === "Select") {
     //   FinalSendingObject.AdvanceClassificationID = 0;
@@ -211,6 +235,8 @@ const CompleteReportsConsolidate = () => {
   //   }
   // }, [form.AdvanceClassificationID]);
 
+  // the list as it was when this screen opened
+  const initialList = useRef(reports.completeReportConsolidate);
   useEffect(() => {
     var addedKey, data;
     if (reports.isRecordFound && reports.completeReportConsolidate.length > 0) {
@@ -222,11 +248,20 @@ const CompleteReportsConsolidate = () => {
     }
     setRows(addedKey);
     console.log("addedKey", addedKey);
-    setOpen({
-      ...open,
-      open: true,
-      message: reports.recordMessage,
-    });
+    // a message only when nothing was found, and only for a search made on this
+    // screen (the store still holds the last report's result when you arrive,
+    // which showed "Record Found" on opening any report)
+    if (
+      reports.completeReportConsolidate !== initialList.current &&
+      !reports.isRecordFound &&
+      reports.recordMessage
+    ) {
+      setOpen({
+        ...open,
+        open: true,
+        message: reports.recordMessage,
+      });
+    }
     // setForm(JSON.parse(JSON.stringify(structure)));
   }, [reports.completeReportConsolidate]);
   useEffect(() => {
@@ -285,7 +320,7 @@ const CompleteReportsConsolidate = () => {
                     placeholder="From"
                     Label="FRA Total From"
                     size="small"
-                    minLength={15}
+                    numLength={15}
                     fullWidth
                     name="AmountFrom"
                     value={form.AmountFrom}
@@ -294,7 +329,7 @@ const CompleteReportsConsolidate = () => {
                   <FormattedInputs
                     placeholder="To"
                     Label="FRA Total To"
-                    minLength={15}
+                    numLength={15}
                     fullWidth
                     size="small"
                     name="AmountTo"
@@ -314,7 +349,7 @@ const CompleteReportsConsolidate = () => {
                   // helper="Please Enter 6 Digit Code"
                   // error={form.MiSysCustomerCode!==""?form.MiSysCustomerCode.length>=6?false:true:false}
                   fullWidth
-                  label="MISYS Customer Code"
+                  label="Bank Customer Code"
                   size="small"
                 />
               </Col>
@@ -410,7 +445,10 @@ const CompleteReportsConsolidate = () => {
               </Col>
               <Col lg={6} md={6} sm={24} align="left">
                 <label>
-                  <b>Charge Off</b>
+                  <b>
+                    Charge Off
+                    {!enableRadio ? <span style={{ color: "red" }}> *</span> : null}
+                  </b>
                 </label>
                 <br />
                 <Radio.Group
@@ -426,6 +464,11 @@ const CompleteReportsConsolidate = () => {
                     Old Charge-Off
                   </Radio>
                 </Radio.Group>
+                {chargeOffError ? (
+                  <div style={{ color: "#FC4343", fontSize: "0.75rem" }}>
+                    Please select New Charge-Off or Old Charge-Off
+                  </div>
+                ) : null}
               </Col>
               {/* <Grid item lg={5} md={5} sm={12} ></Grid> */}
               <Col lg={4} md={4} sm={24}>

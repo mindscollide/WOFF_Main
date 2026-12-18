@@ -169,6 +169,12 @@ const ViewWriteOffs = () => {
       setAccountCollateralValue(AccountSection[index].accountCollateral);
     }
   };
+  // title of the setup row with this id ("" if it isn't in the list);
+  // == so an id that arrives as text still matches
+  const titleOf = (list, id) => {
+    const row = (list || []).find((x) => x.id == id);
+    return row ? row.title : "";
+  };
   useEffect(() => {
     if (
       Object.keys(WriteOffData).length !== 0 &&
@@ -195,14 +201,16 @@ const ViewWriteOffs = () => {
         BorrowerName: WriteOffData ? WriteOffData.borrowerName : null,
         AddressOfBorrower: WriteOffData ? WriteOffData.addressOfBorrower : null,
         NTNNumber: WriteOffData ? WriteOffData.ntnNumber : null,
-        ManagementUnitID: WriteOffData
-          ? setupForms.ManagementUnits[index].title
-          : null,
+        ManagementUnitID: titleOf(
+          setupForms.ManagementUnits,
+          WriteOffData.managementUnitID
+        ),
         // SCode: WriteOffData ? WriteOffData.sCode : null,
         // SDescription: WriteOffData ? WriteOffData.sDescription : null,
-        BorrowerTypeID: WriteOffData
-          ? setupForms.BorrowerTypes[index2].title
-          : null,
+        BorrowerTypeID: titleOf(
+          setupForms.BorrowerTypes,
+          WriteOffData.borrowerTypeID
+        ),
       });
       if (WriteOffData.accounts !== null) {
         setAccountSection(WriteOffData.accounts);
@@ -238,13 +246,15 @@ const ViewWriteOffs = () => {
         setAdditionalDetailsSection({
           ...additionalDetailsSection,
           advanceClassificationID:
-            setupForms.ClassificationOfAdvances[index].title,
+            titleOf(setupForms.ClassificationOfAdvances, setupForms.ClassificationOfAdvances[index] ? setupForms.ClassificationOfAdvances[index].id : null),
           approvalNumber: WriteOffData.additionalDetails.approvalNumber,
           chargeOfType: WriteOffData.additionalDetails.chargeOfType,
           dateOfApproval: WriteOffData.additionalDetails.dateOfApproval,
           dateOfWriteOff: WriteOffData.additionalDetails.dateOfWriteoff,
           remarks: WriteOffData.additionalDetails.remarks,
-          writeOffReason: setupForms.WOFReasons[index2].title,
+          writeOffReason: setupForms.WOFReasons[index2]
+            ? setupForms.WOFReasons[index2].title
+            : "",
         });
       }
       if (WriteOffData.collateral) {
@@ -445,7 +455,7 @@ const ViewWriteOffs = () => {
         <Row gutter={16}>
           <Col lg={6} md={6} sm={24} xs={24}>
             <TextField
-              label="Misys Customer Code"
+              label="Bank Customer Code"
               size="small"
               fullWidth
               helperText="please fill"

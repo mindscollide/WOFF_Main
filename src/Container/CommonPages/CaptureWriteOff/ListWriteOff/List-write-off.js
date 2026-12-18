@@ -56,9 +56,13 @@ const ListOffWriteOff = () => {
   const dispatch = useDispatch();
   const { ListOFWriteOff, Message, Success } = writeOffCases;
   const [isModalVisible, setIsModalVisible] = useState(false);
-  const [filter, setfilter] = useState(5);
+  // the list opens on "Last 30 days" (DayRangeID 1); Reset returns to it
+  const DEFAULT_DURATION = 1;
+  const [filter, setfilter] = useState(DEFAULT_DURATION);
   // the list that is loaded (filter = what the dropdown shows, loaded only on Search)
-  const [loadedFilter, setLoadedFilter] = useState(5);
+  const [loadedFilter, setLoadedFilter] = useState(DEFAULT_DURATION);
+  // bumped by each Search, so an empty result can say "Records not Found"
+  const [searchTick, setSearchTick] = useState(0);
   // search text applied to the rows (set by the Search button)
   const [appliedTerm, setAppliedTerm] = useState("");
   const [SearchTerm, setSearchTerm] = useState("");
@@ -394,14 +398,16 @@ const ListOffWriteOff = () => {
     if (action == 1) {
       // Search: apply the typed text, and load the chosen duration if it changed
       setAppliedTerm(SearchTerm.trim());
+      setSearchTick((t) => t + 1);
       if (filter !== loadedFilter) fetchList(filter);
     } else {
-      // Reset: clear the box and go back to "Current Month Cases"
+      // Reset: clear the box and go back to "Last 30 days"
       setSearchTerm("");
       setAppliedTerm("");
-      if (filter !== 5 || loadedFilter !== 5) {
-        setfilter(5);
-        fetchList(5);
+      setSearchTick(0);
+      if (filter !== DEFAULT_DURATION || loadedFilter !== DEFAULT_DURATION) {
+        setfilter(DEFAULT_DURATION);
+        fetchList(DEFAULT_DURATION);
       }
     }
   };
@@ -409,8 +415,20 @@ const ListOffWriteOff = () => {
     rowMatchesSearch(value, appliedTerm, WRITE_OFF_SEARCH_FIELDS, WRITE_OFF_DATE_FIELDS);
   // the loaded list narrowed by the applied search text
   const visibleRows = appliedTerm === "" ? rows : rows.filter(termMatches);
+  // after a Search, once its list has finished loading, say "Records not Found"
+  // only if nothing matches. Read from the store's own list and loading flag:
+  // the table rows are built from it a moment later, and the old rows (still
+  // empty while a new duration loads) made the message show next to results.
   useEffect(() => {
-    dispatch(ListOfWriteOff(Details.userID, 5, ""));
+    if (searchTick === 0 || writeOffCases.Loading) return;
+    const loaded = writeOffCases.ListOFWriteOff || [];
+    const matching = appliedTerm === "" ? loaded : loaded.filter(termMatches);
+    if (matching.length === 0) {
+      setOpen({ flag: true, message: "Records not Found" });
+    }
+  }, [searchTick, writeOffCases.Loading, writeOffCases.ListOFWriteOff]);
+  useEffect(() => {
+    dispatch(ListOfWriteOff(Details.userID, DEFAULT_DURATION, ""));
     dispatch(GetAdvanceClassification());
     dispatch(GetRejectionReason());
     dispatch(GetApprovalReason());
@@ -427,7 +445,7 @@ const ListOffWriteOff = () => {
             value={filter}
             change={handleFilter}
             placeholder={"Filter by Duration"}
-            defaultValue={options[4].title}
+            defaultValue={options[0].title}
           />
         </Col>
         <Col lg={10} md={10} sm={24} xs={24}>

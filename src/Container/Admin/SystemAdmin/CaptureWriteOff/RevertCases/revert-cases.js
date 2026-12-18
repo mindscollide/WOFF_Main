@@ -545,7 +545,7 @@ const RevertCases = () => {
                     }
                     fullWidth
                     minLength={6}
-                    label="MISYS Customer Code"
+                    label="Bank Customer Code"
                     size="small"
                   />
                 </Col>

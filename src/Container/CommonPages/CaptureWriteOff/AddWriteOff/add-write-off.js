@@ -51,6 +51,13 @@ const AddWriteOff = () => {
   const [misysError, setMisysError] = useState(false);
   const [misysErrMsg, setMisysErrMsg] = useState("");
   const [enableRadio, setEnableRadio] = useState(true);
+  // inline "Please fill out this field" messages for checks the browser can't do
+  const REQUIRED_MSG = "Please fill out this field";
+  const [fieldErrors, setFieldErrors] = useState({});
+  const clearFieldError = (key) =>
+    setFieldErrors((prev) => (prev[key] ? { ...prev, [key]: false } : prev));
+  const isBlank = (v) =>
+    v === null || v === undefined || String(v).trim() === "";
   const [openApproval, setOpenApproval] = useState(false);
   const [openWriteoff, setOpenWriteoff] = useState(false);
   const [open, setOpen] = useState({
@@ -222,9 +229,9 @@ const AddWriteOff = () => {
     let value = e.target.value;
     console.log("locationlocation 123", name);
     if (id.includes("ManagementUnitID")) {
-      setMisysSection({ ...misysSection, ["ManagementUnitID"]: val.title });
+      setMisysSection({ ...misysSection, ["ManagementUnitID"]: val ? val.title : null });
     } else if (id.includes("BorrowerTypeID")) {
-      setMisysSection({ ...misysSection, ["BorrowerTypeID"]: val.title });
+      setMisysSection({ ...misysSection, ["BorrowerTypeID"]: val ? val.title : null });
     } else if (name === "MisysCode") {
       setMisysSection({ ...misysSection, ["MisysCode"]: value.trim() });
     } else {
@@ -362,6 +369,7 @@ const AddWriteOff = () => {
         [e.target.name]: DateSendingFormat(e.target.value),
       });
     } else {
+      clearFieldError(e.target.name);
       setAccountDetails({ ...AccountDetails, [e.target.name]: e.target.value });
     }
   };
@@ -428,6 +436,15 @@ const AddWriteOff = () => {
   // CheckAccountAvailablity()
   const AddRecordHandler = () => {
     if (AccountNumber !== "" && AccountNumber !== "Select...") {
+      // Sundry Code and Sundry Description are required for every account
+      const sundryErrors = {
+        SCode: isBlank(AccountDetails.SCode),
+        SDescription: isBlank(AccountDetails.SDescription),
+      };
+      if (sundryErrors.SCode || sundryErrors.SDescription) {
+        setFieldErrors((prev) => ({ ...prev, ...sundryErrors }));
+        return;
+      }
       let { input, input1, input2, input3, input4, input5 } = CheckAllInput();
       if (input && input1 && input2 && input3 && input4 && input5) {
         CheckAccountAvailablity(true);
@@ -547,6 +564,15 @@ const AddWriteOff = () => {
   useEffect(() => {}, [AccountCollateralValue]);
   // add data for Account Collateral
   const AddMultipleCollateralDetails = () => {
+    // Nature of Security and Nature of Charge must be picked from their lists
+    const collateralErrors = {
+      natureOfSecurity: isBlank(accountCollateralSection.natureOfSecurity),
+      natureOfCharge: isBlank(accountCollateralSection.natureOfCharge),
+    };
+    if (collateralErrors.natureOfSecurity || collateralErrors.natureOfCharge) {
+      setFieldErrors((prev) => ({ ...prev, ...collateralErrors }));
+      return;
+    }
     if (
       accountCollateralSection.natureOfCharge !== null &&
       accountCollateralSection.natureOfSecurity !== null
@@ -925,7 +951,12 @@ const AddWriteOff = () => {
     if (id && id.includes("AdvanceClassificationID")) {
       setAdditionalDetailsSection({
         ...additionalDetailsSection,
-        ["AdvanceClassificationID"]: val.title,
+        ["AdvanceClassificationID"]: val ? val.title : null,
+      });
+    } else if (id && id.includes("WriteOffReason") && !val) {
+      setAdditionalDetailsSection({
+        ...additionalDetailsSection,
+        ["WriteOffReason"]: null,
       });
     } else if (id && id.includes("WriteOffReason")) {
       if (
@@ -960,6 +991,7 @@ const AddWriteOff = () => {
         [name]: DateSendingFormat(value),
       });
     } else {
+      if (name === "ChargeOfType") clearFieldError("ChargeOfType");
       console.log("additionalDetailsSection 33333", value);
       setAdditionalDetailsSection({
         ...additionalDetailsSection,
@@ -1009,14 +1041,16 @@ const AddWriteOff = () => {
     console.log("collateralSection check nan", val, e.target.value);
     console.log(val);
     if (id && id.includes("natureOfSecurity")) {
+      if (val) clearFieldError("natureOfSecurity");
       setAccountCollateralSection({
         ...accountCollateralSection,
-        ["natureOfSecurity"]: val.title,
+        ["natureOfSecurity"]: val ? val.title : null,
       });
     } else if (id && id.includes("natureOfCharge")) {
+      if (val) clearFieldError("natureOfCharge");
       setAccountCollateralSection({
         ...accountCollateralSection,
-        ["natureOfCharge"]: val.title,
+        ["natureOfCharge"]: val ? val.title : null,
       });
     } else if (name == "dateOfValuation" && value !== "") {
       setAccountCollateralSection({
@@ -1086,6 +1120,15 @@ const AddWriteOff = () => {
     // console.log(collateralSection.WillfullDefaulter)
     console.log(e);
     e.preventDefault();
+    // Charged Off: the user must pick New or Old Charge-Off
+    if (
+      additionalDetailsSection.AdvanceClassificationID === "Charged Off" &&
+      additionalDetailsSection.ChargeOfType !== 2 &&
+      additionalDetailsSection.ChargeOfType !== 3
+    ) {
+      setFieldErrors((prev) => ({ ...prev, ChargeOfType: true }));
+      return;
+    }
     setMisysSection({ ...misysSection });
     setAccountSection([...AccountSection]);
     setAccountDetails({ ...AccountDetails });
@@ -1179,12 +1222,12 @@ const AddWriteOff = () => {
         additionalDetailsSection.DateOfApproval == null ||
         additionalDetailsSection.DateOfApproval == ""
       ) {
-        setOpenApproval((prev) => !prev);
+        setOpenApproval(true);
       } else if (
         additionalDetailsSection.DateOfWriteoff == null ||
         additionalDetailsSection.DateOfWriteoff == ""
       ) {
-        setOpenWriteoff((prev) => !prev);
+        setOpenWriteoff(true);
       } else {
         if (FinalObject.Accounts.length > 0) {
           let tem1 = [];
@@ -1251,6 +1294,7 @@ const AddWriteOff = () => {
   // this use Effect is for charge of
   useEffect(() => {
     if (additionalDetailsSection.AdvanceClassificationID === "Charged Off") {
+      // enabled, with New Charge-Off selected until the user picks the other
       setEnableRadio(false);
       setAdditionalDetailsSection({
         ...additionalDetailsSection,
@@ -1260,6 +1304,7 @@ const AddWriteOff = () => {
       additionalDetailsSection.AdvanceClassificationID !== "Charged Off"
     ) {
       setEnableRadio(true);
+      clearFieldError("ChargeOfType");
       setAdditionalDetailsSection({
         ...additionalDetailsSection,
         ChargeOfType: 1,
@@ -1575,7 +1620,7 @@ const AddWriteOff = () => {
                 <InputWithBtn
                   isUpperCase={true}
                   onchange={misysSectionHandler}
-                  label="Misys Customer Code"
+                  label="Bank Customer Code"
                   fullWidth
                   helperText={misysErrMsg}
                   textFieldSize="small"
@@ -1661,6 +1706,7 @@ const AddWriteOff = () => {
                 label="Business Segment"
                 value={misysSection.ManagementUnitID}
                 required
+                nativeRequired
               />
             </Col>
             <div style={{ marginTop: "10px" }} />
@@ -1673,6 +1719,7 @@ const AddWriteOff = () => {
                 option={setupForms.BorrowerTypes}
                 label="Borrower Type"
                 required
+                nativeRequired
                 value={misysSection.BorrowerTypeID}
               />
             </Col>
@@ -1790,6 +1837,9 @@ const AddWriteOff = () => {
                 width="100%"
                 name="SCode"
                 minLength={2}
+                required
+                error={fieldErrors.SCode}
+                helper={REQUIRED_MSG}
               />
             </Col>
             <Col lg={6} md={6} sm={24} xs={24}>
@@ -1802,6 +1852,9 @@ const AddWriteOff = () => {
                 textLength={40}
                 width="100%"
                 name="SDescription"
+                required
+                error={fieldErrors.SDescription}
+                helper={REQUIRED_MSG}
               />
             </Col>
             <Col lg={6} md={6} sm={24} xs={24}>
@@ -1861,7 +1914,9 @@ const AddWriteOff = () => {
           <Row gutter={16}>
             <Col lg={6} md={6} sm={24} xs={24}>
               <SelectBox
-                // required
+                required
+                error={fieldErrors.natureOfSecurity}
+                helperText={REQUIRED_MSG}
                 label="Nature of Security"
                 option={setupForms.NatureOfSecuritys}
                 name="natureOfSecurity"
@@ -1872,7 +1927,9 @@ const AddWriteOff = () => {
             </Col>
             <Col lg={6} md={6} sm={24} xs={24}>
               <SelectBox
-                // required
+                required
+                error={fieldErrors.natureOfCharge}
+                helperText={REQUIRED_MSG}
                 label="Nature of Charge"
                 option={setupForms.NatureofCharges}
                 name="natureOfCharge"
@@ -1986,13 +2043,17 @@ const AddWriteOff = () => {
                 name="AdvanceClassificationID"
                 change={addDetailsSectionHandler}
                 required
+                nativeRequired
                 value={additionalDetailsSection.AdvanceClassificationID}
               />
             </Col>
             <Col lg={6} md={6} sm={24}>
               <label>
                 {" "}
-                <b>Charge Off</b>{" "}
+                <b>
+                  Charge Off
+                  {!enableRadio ? <span style={{ color: "red" }}> *</span> : null}
+                </b>{" "}
               </label>
               <br />
               <Radio.Group
@@ -2008,6 +2069,11 @@ const AddWriteOff = () => {
                   Old Charge-Off
                 </Radio>
               </Radio.Group>
+              {fieldErrors.ChargeOfType ? (
+                <div style={{ color: "#FC4343", fontSize: "0.75rem" }}>
+                  Please select New Charge-Off or Old Charge-Off
+                </div>
+              ) : null}
             </Col>
             <Col lg={6} md={6} sm={24}>
               <TextField
@@ -2057,6 +2123,7 @@ const AddWriteOff = () => {
                 name="WriteOffReason"
                 propertyName={"title"}
                 required
+                nativeRequired
                 change={addDetailsSectionHandler}
                 value={additionalDetailsSection.WriteOffReason}
               />
@@ -2100,9 +2167,9 @@ const AddWriteOff = () => {
                 fullWidth
                 label="Details of Securities obtained at the time of initial approval of loan"
                 size="small"
-                textLength={3000}
+                textLength={300}
                 // minLength={100}
-                maxLength={3000}
+                maxLength={300}
                 name="DetailsOfSecurity"
                 value={collateralSection.DetailsOfSecurity}
                 change={collateralSectionHandler}
@@ -2116,9 +2183,9 @@ const AddWriteOff = () => {
                 name="ChangeInSecurity"
                 value={collateralSection.ChangeInSecurity}
                 change={collateralSectionHandler}
-                textLength={3000}
+                textLength={300}
                 // minLength={100}
-                maxLength={3000}
+                maxLength={300}
               />
             </Col>
             <Col lg={12} md={12} sm={24} xs={24}>
@@ -2130,9 +2197,9 @@ const AddWriteOff = () => {
                 name="SecuritybyBankAtWriteOff"
                 value={collateralSection.SecuritybyBankAtWriteOff}
                 change={collateralSectionHandler}
-                textLength={3000}
+                textLength={300}
                 // minLength={100}
-                maxLength={3000}
+                maxLength={300}
               />
             </Col>
             <Col lg={12} md={12} sm={24} xs={24}>

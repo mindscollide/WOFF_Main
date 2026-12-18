@@ -20,7 +20,23 @@ export const FormattedInputs = ({
   placeholder,
   onblur,
   maxLength,
+  // numLength: most digits allowed before the decimal point
+  // (15 -> up to 999,999,999,999,999.99)
+  numLength,
+  error,
+  helperText,
 }) => {
+  // what the user typed, so a value past JS number precision
+  // (e.g. 999999999999999.99) still shows exactly as typed
+  const [typed, setTyped] = React.useState(null);
+  const shown =
+    typed !== null &&
+    value !== null &&
+    value !== undefined &&
+    value !== "" &&
+    parseFloat(parseFloat(typed).toFixed(2)) === Number(value)
+      ? typed
+      : value;
   // Both label props render the same floating chip on the field's border
   // (as in Fraud main); `label` used to print a bold caption above the field.
   const floating = Label || label;
@@ -47,7 +63,11 @@ export const FormattedInputs = ({
           decimalScale={2}
           fixedDecimalScale={true}
           type={type}
-          value={value === null ? "" : value}
+          value={shown === null ? "" : shown}
+          isAllowed={({ value: raw }) =>
+            !numLength || raw.split(".")[0].replace("-", "").length <= numLength
+          }
+          status={error ? "error" : undefined}
           autoComplete={autoComplete}
           onBlur={onblur}
           placeholder={placeholder}
@@ -59,10 +79,11 @@ export const FormattedInputs = ({
           style={{
             width: fullWidth ? "100%" : undefined,
           }}
-          onValueChange={(values) => {
+          onValueChange={(values, sourceInfo) => {
             // v5 also fires this when the value prop changes; read-only
             // fields (e.g. the Total boxes) are rendered without a handler
             if (typeof change !== "function") return;
+            if (sourceInfo && sourceInfo.source === "event") setTyped(values.value);
             change({
               target: {
                 name: name,
@@ -71,6 +92,9 @@ export const FormattedInputs = ({
             });
           }}
         />
+        {error && helperText ? (
+          <div style={{ color: "#FC4343", fontSize: "0.75rem" }}>{helperText}</div>
+        ) : null}
       </div>
     </>
   );

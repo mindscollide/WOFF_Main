@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import {
   Paper,
   TextField,
@@ -27,6 +27,12 @@ const EditRecord = ({ setGoToSave, goToSave, PreviousPageDetails }) => {
   let UserDetails = JSON.parse(localStorage.getItem("UserDetails"));
   const [sectionIndex, setSectionIndex] = useState(null);
   const [saveValue, setsaveValue] = useState(null);
+  // set on click, before the form's submit runs (state was still null then)
+  const saveValueRef = useRef(null);
+  const chooseSave = (v) => {
+    saveValueRef.current = v;
+    setsaveValue(v);
+  };
   const [disable1, setdisable1] = useState(false);
   const [error, setError] = useState(false);
   const [InformationSection, setInformationSection] = useState({
@@ -48,12 +54,17 @@ const EditRecord = ({ setGoToSave, goToSave, PreviousPageDetails }) => {
       Address: null,
     },
   ]);
-  const CNIChandler = (e) => {
+  const CNIChandler = (e, rowIndex) => {
     let array;
+    const sectionIndex = rowIndex;
     let name = e.target.name;
     let value = e.target.value;
-    if (!value == "") {
-      if (Number(value)) {
+    if (value === "") {
+      array = [...sponsorOwnerDetail];
+      array[sectionIndex][name] = "";
+      setSponsorOwnerDetail(array);
+    } else {
+      if (/^[0-9]+$/.test(value)) {
         array = [...sponsorOwnerDetail];
         array[sectionIndex][name] = value;
         setSponsorOwnerDetail(array);
@@ -69,8 +80,19 @@ const EditRecord = ({ setGoToSave, goToSave, PreviousPageDetails }) => {
       }
     }
   };
-  const sponsorOwnerDetailHandler = (e, val) => {
+  // a field counts as filled only if it has non-space text
+  const isBlank = (v) =>
+    v === null || v === undefined || String(v).trim() === "";
+  const rowIsComplete = (row) =>
+    !isBlank(row.DirectorTypeID) &&
+    !isBlank(row.DirectorName) &&
+    !isBlank(row.CNIC) &&
+    !isBlank(row.FatherHusband) &&
+    !isBlank(row.Address);
+  // each field passes its own row index (focus order no longer matters)
+  const sponsorOwnerDetailHandler = (e, val, rowIndex) => {
     let array;
+    const sectionIndex = rowIndex;
     let id = e.target.id;
     let name = e.target.name;
     let value = e.target.value;
@@ -95,13 +117,7 @@ const EditRecord = ({ setGoToSave, goToSave, PreviousPageDetails }) => {
   const addNewRecordHandler = () => {
     let previousArray = [...sponsorOwnerDetail];
     if (previousArray.length == 1) {
-      if (
-        previousArray[0].DirectorTypeID == null ||
-        previousArray[0].DirectorName == null ||
-        previousArray[0].CNIC == null ||
-        previousArray[0].FatherHusband == null ||
-        previousArray[0].Address == null
-      ) {
+      if (!rowIsComplete(previousArray[0])) {
         console.log("in if block: ", previousArray);
         setError(true);
       } else {
@@ -116,13 +132,7 @@ const EditRecord = ({ setGoToSave, goToSave, PreviousPageDetails }) => {
         setSponsorOwnerDetail(previousArray);
       }
     } else if (previousArray.length > 1) {
-      if (
-        previousArray[previousArray.length - 1].DirectorTypeID == null ||
-        previousArray[previousArray.length - 1].DirectorName == null ||
-        previousArray[previousArray.length - 1].CNIC == null ||
-        previousArray[previousArray.length - 1].FatherHusband == null ||
-        previousArray[previousArray.length - 1].Address == null
-      ) {
+      if (!rowIsComplete(previousArray[previousArray.length - 1])) {
         console.log("in if block: ", previousArray);
         setError(true);
       } else {
@@ -145,9 +155,14 @@ const EditRecord = ({ setGoToSave, goToSave, PreviousPageDetails }) => {
   };
   const SaveAll = (e) => {
     e.preventDefault();
+    // the browser checks the boxes; this also covers anything it can't
+    if (!sponsorOwnerDetail.every(rowIsComplete)) {
+      setError(true);
+      return;
+    }
     // setSponsorOwnerDetail([{ ...sponsorOwnerDetail }]);
     let finalSponser = sponsorOwnerDetail.map((item) => {
-      if (item.CNIC.length == 13) {
+      if (String(item.CNIC).length == 13) {
         return true;
       } else {
         return false;
@@ -156,7 +171,10 @@ const EditRecord = ({ setGoToSave, goToSave, PreviousPageDetails }) => {
     var index = finalSponser.findIndex((i) => i == false);
     console.log(finalSponser, index);
     if (index == -1) {
-      let SponserDetail = sponsorOwnerDetail.map((item) => {
+      // map to ids on copies: changing the rows in place left the screen's
+      // Director Type boxes blank (and unsavable) if the save then failed
+      let SponserDetail = sponsorOwnerDetail.map((row) => {
+        const item = { ...row };
         if (item.DirectorTypeID == "Sponsor") {
           item.DirectorTypeID = 1;
         } else if (item.DirectorTypeID == "Nominee Director") {
@@ -178,7 +196,8 @@ const EditRecord = ({ setGoToSave, goToSave, PreviousPageDetails }) => {
       });
       PreviousPageDetails.SponsorOwnerDetail = SponserDetail;
       PreviousPageDetails.UserID = UserDetails.userID;
-      PreviousPageDetails.SendForApproval = saveValue;
+      PreviousPageDetails.SendForApproval =
+        saveValueRef.current !== null ? saveValueRef.current : saveValue;
       if (PreviousPageDetails.AdditionalDetails.AdvanceClassificationID == 0) {
         PreviousPageDetails.AdditionalDetails.AdvanceClassificationID = 1;
       }
@@ -310,7 +329,7 @@ const EditRecord = ({ setGoToSave, goToSave, PreviousPageDetails }) => {
           <Row gutter={16}>
             <Col lg={6} md={6} sm={24} xs={24}>
               <TextField
-                label="Misys Customer Code"
+                label="Bank Customer Code"
                 disable
                 value={InformationSection.MisysCode}
                 fullWidth
@@ -375,9 +394,10 @@ const EditRecord = ({ setGoToSave, goToSave, PreviousPageDetails }) => {
                     <SelectBox
                       size="small"
                       label="Director Type"
-                      change={sponsorOwnerDetailHandler}
+                      change={(e, v) => sponsorOwnerDetailHandler(e, v, ind)}
                       value={item.DirectorTypeID}
                       name="DirectorTypeID"
+                      nativeRequired
                       disable={disable1 ? disable1 : false}
                       option={directorTypeOptions}
                       focus={() => sectionIndexHandler(ind)}
@@ -389,7 +409,7 @@ const EditRecord = ({ setGoToSave, goToSave, PreviousPageDetails }) => {
                       label="Name of Proprietor/Director/Partner"
                       fullWidth
                       textLength={300}
-                      change={sponsorOwnerDetailHandler}
+                      change={(e, v) => sponsorOwnerDetailHandler(e, v, ind)}
                       value={item.DirectorName}
                       name="DirectorName"
                       focus={() => sectionIndexHandler(ind)}
@@ -402,7 +422,7 @@ const EditRecord = ({ setGoToSave, goToSave, PreviousPageDetails }) => {
                       required
                       fullWidth
                       textLength={13}
-                      change={CNIChandler}
+                      change={(e) => CNIChandler(e, ind)}
                       value={item.CNIC}
                       minLength={13}
                       name="CNIC"
@@ -416,7 +436,7 @@ const EditRecord = ({ setGoToSave, goToSave, PreviousPageDetails }) => {
                       required
                       fullWidth
                       textLength={300}
-                      change={sponsorOwnerDetailHandler}
+                      change={(e, v) => sponsorOwnerDetailHandler(e, v, ind)}
                       value={item.FatherHusband}
                       name="FatherHusband"
                       focus={() => sectionIndexHandler(ind)}
@@ -429,7 +449,7 @@ const EditRecord = ({ setGoToSave, goToSave, PreviousPageDetails }) => {
                       rows={5}
                       label="Personal Address"
                       fullWidth
-                      change={sponsorOwnerDetailHandler}
+                      change={(e, v) => sponsorOwnerDetailHandler(e, v, ind)}
                       value={item.Address}
                       name="Address"
                       focus={() => sectionIndexHandler(ind)}
@@ -470,7 +490,7 @@ const EditRecord = ({ setGoToSave, goToSave, PreviousPageDetails }) => {
               icon={<i className="icon-save icon-size-one"></i>}
               applyClass="buttonPrimaryLarge"
               size="large"
-              click={() => setsaveValue(1)}
+              click={() => chooseSave(1)}
             />
           </Col>
           {roleID != undefined && roleID === 2 ? null : (
@@ -481,7 +501,7 @@ const EditRecord = ({ setGoToSave, goToSave, PreviousPageDetails }) => {
                 icon={<i className="icon-sent icon-size-one"></i>}
                 applyClass="buttonPrimary2"
                 size="large"
-                click={() => setsaveValue(2)}
+                click={() => chooseSave(2)}
               />
             </Col>
           )}
@@ -489,7 +509,7 @@ const EditRecord = ({ setGoToSave, goToSave, PreviousPageDetails }) => {
         <Notification
           setOpen={setError}
           open={error}
-          message={"Kindly fill all required field"}
+          message={"Kindly fill all required fields"}
         />
         <Notification
           setOpen={setOpen}

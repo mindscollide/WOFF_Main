@@ -127,7 +127,11 @@ const findCustomerFromMysis = (
               // SDescription: res.data.responseResult
               //   ? res.data.responseResult.customer.saDescription
               //   : null,
-              BorrowerTypeID: borrowerTypeOptions[index2].title,
+              // a borrower type that isn't in the setup list is left for the
+              // user to pick (indexing with -1 threw, and the catch below
+              // showed "Unable to connect to server")
+              BorrowerTypeID:
+                index2 !== -1 ? borrowerTypeOptions[index2].title : null,
               iParty: res.data.responseResult
                 ? res.data.responseResult.customer.iParty
                 : null,

@@ -80,6 +80,14 @@
   text-align: center;
 }
 
+/* LDAP box while its error shows: no gap, so the message sits right under it
+   like the password one; the space moves below the message */
+.ldapFieldError {
+  margin-bottom: 0;
+}
+.fieldErrorAfterLdap {
+  margin-bottom: 16px;
+}
 /* inline error under a field (e.g. "Password must not be empty") */
 .fieldError {
   margin: 4px 0 0 4px;

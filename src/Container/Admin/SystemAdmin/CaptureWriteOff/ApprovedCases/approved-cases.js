@@ -680,7 +680,7 @@ const ApprovedCases = () => {
                     //     : false
                     // }
                     fullWidth
-                    label="MISYS Customer Code"
+                    label="Bank Customer Code"
                     size="small"
                   />
                 </Col>

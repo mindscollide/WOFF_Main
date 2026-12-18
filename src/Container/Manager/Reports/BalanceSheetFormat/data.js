@@ -4,7 +4,7 @@ import {
 } from "../../../../Common/Functions/date-formatter";
 export const columns = [
   {
-    title: "Misys Customer Code",
+    title: "Bank Customer Code",
     dataIndex: "misysCode",
     key: "misysCode",
     align: "center",

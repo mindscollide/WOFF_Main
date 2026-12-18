@@ -15,6 +15,12 @@ const Message = {
 // every call site.
 const Notification = ({ setOpen, open, message }) => {
   const handleClose = () => {
+    // callers that drive this with a true/false setting must get false back
+    // (an object is truthy: it kept the message "open" and re-showed it forever)
+    if (typeof open === "boolean") {
+      setOpen(false);
+      return;
+    }
     // Preserved exactly as before — some callers key their own state on
     // "open", others on "flag"; this always writes "flag", a pre-existing
     // inconsistency this wrapper isn't meant to fix.

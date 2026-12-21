@@ -100,6 +100,8 @@ const EditApprovedRecord = ({ setGoToSave, goToSave, PreviousPageDetails }) => {
       array[sectionIndex]["DirectorTypeID"] = val;
       setSponsorOwnerDetail(array);
     } else if (name === "DirectorName" || name === "FatherHusband") {
+      // letters and spaces only, up to 100 (QA, Dec 2026)
+      value = value.replace(/[^a-zA-Z ]/g, "").slice(0, 100);
       if (value.match(letters)) {
         array = [...sponsorOwnerDetail];
         array[sectionIndex][name] = value;
@@ -372,7 +374,7 @@ const EditApprovedRecord = ({ setGoToSave, goToSave, PreviousPageDetails }) => {
                       size="small"
                       label="Name of Proprietor/Director/Partner"
                       fullWidth
-                      textLength={300}
+                      textLength={100}
                       change={(e, v) => sponsorOwnerDetailHandler(e, v, ind)}
                       value={item.DirectorName}
                       name="DirectorName"
@@ -399,7 +401,7 @@ const EditApprovedRecord = ({ setGoToSave, goToSave, PreviousPageDetails }) => {
                       label="Father / Husband Name"
                       required
                       fullWidth
-                      textLength={300}
+                      textLength={100}
                       change={(e, v) => sponsorOwnerDetailHandler(e, v, ind)}
                       value={item.FatherHusband}
                       name="FatherHusband"

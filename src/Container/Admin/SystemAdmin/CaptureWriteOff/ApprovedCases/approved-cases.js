@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 // import styles from "../../../../Manager/Reports/CompleteReports/s";
 import { Typography, Space, Radio, Tooltip, Row, Col } from "antd";
 import { Link, useNavigate } from "react-router";
@@ -74,6 +74,8 @@ const ApprovedCases = () => {
   const [filteredApprovalHistRow, setFilteredApprovalHistRow] = useState([]);
   const [submitType, setsubmitType] = useState(1);
   const [enableRadio, setEnableRadio] = useState(true);
+  // set by Search / Reset, so "No Matching Records Found" only follows a search
+  const searchPending = useRef(false);
   const [form, setForm] = useState({
     DateFrom: "",
     DateTO: "",
@@ -105,7 +107,17 @@ const ApprovedCases = () => {
     } else if (id && id.includes("WriteOffReason")) {
       setForm({ ...form, ["WriteOffReason"]: val ? val.title : "Select" });
     } else if (name === "WOFCode") {
-      setForm({ ...form, ["WOFCode"]: value });
+      // WOF Code: letters and digits, up to 6
+      setForm({ ...form, ["WOFCode"]: value.replace(/[^a-zA-Z0-9]/g, "").slice(0, 6) });
+    } else if (name === "MiSysCustomerCode") {
+      // Bank Customer Code: letters and digits, up to 6
+      setForm({ ...form, [name]: value.replace(/[^a-zA-Z0-9]/g, "").slice(0, 6) });
+    } else if (name === "BorrowserNPLCode") {
+      // Borrower NPL Code: letters and digits, up to 7
+      setForm({ ...form, [name]: value.replace(/[^a-zA-Z0-9]/g, "").slice(0, 7) });
+    } else if (name === "NameOfSponsor") {
+      // Name of Borrower: letters (and spaces between words), up to 100
+      setForm({ ...form, [name]: value.replace(/[^a-zA-Z ]/g, "").slice(0, 100) });
     } else {
       setForm({ ...form, [name]: value });
     }
@@ -129,11 +141,8 @@ const ApprovedCases = () => {
   const ammountFieldHandler = (e) => {
     let name = e.target.name;
     let value = e.target.value;
-    if (String(Number(e.target.value)).length <= 17) {
-      setForm({ ...form, [name]: NumberFormater(value) });
-    } else {
-      console.log("Greater");
-    }
+    // the box stops at 15 digits before the decimal (999,999,999,999,999.99)
+    setForm({ ...form, [name]: value === "" ? 0 : NumberFormater(value) });
   };
   const CNIChandler = (e) => {
     let name = e.target.name;
@@ -151,6 +160,22 @@ const ApprovedCases = () => {
   };
 
   // dispatch action here to make api post request
+  // Reset: clear every filter and search with none, so all records show again
+  const resetFilters = () => {
+    const cleared = { ...structure, WOFCode: "" };
+    setForm(cleared);
+    setEnableRadio(true);
+    searchPending.current = false;
+    dispatch(
+      getViewAllApprovedCasesForSystemAdmin({
+        ...cleared,
+        AdvanceClassificationID: 0,
+        WriteOffReason: 0,
+        ManagementUnitID: 0,
+      })
+    );
+  };
+
   const handleSubmit = (e, submitType) => {
     e.preventDefault();
     let FinalSendingObject = { ...form };
@@ -179,6 +204,7 @@ const ApprovedCases = () => {
     if (submitType === 1) {
       console.log("Search");
       // dispatch(completeReport(FinalSendingObject));
+      searchPending.current = true;
       dispatch(getViewAllApprovedCasesForSystemAdmin(FinalSendingObject));
     } else if (submitType === 2) {
       console.log("Export");
@@ -214,8 +240,12 @@ const ApprovedCases = () => {
         return { ...item, key: index };
       });
     }
-    setRows(addedKey);
-    console.log("ddddddddd", setupForms);
+    setRows(addedKey || []);
+    // a Search that returned no rows -> "No Matching Records Found"
+    if (searchPending.current && !(addedKey && addedKey.length)) {
+      setOpen({ flag: true, message: "No Matching Records Found" });
+    }
+    searchPending.current = false;
     // setForm(JSON.parse(JSON.stringify(structure)));
   }, [setupForms.ApprovedUserList]);
   useEffect(() => {
@@ -578,21 +608,8 @@ const ApprovedCases = () => {
           <Paper page>
             <Row gutter={8}>
               {/* Row 01 */}
-              <Col lg={18} md={18} sm={24}>
+              <Col lg={24} md={24} sm={24}>
                 <Title level={3}>Approved Cases</Title>
-              </Col>
-              <Col lg={6} md={6} sm={24} align="right">
-                <Space>
-                  <Button
-                    type="submit"
-                    click={() => setsubmitType(2)}
-                    applyClass="transparentBtn"
-                    text="Export To Excel"
-                    icon={<i className="icon-export-excel icon-size-one"></i>}
-                  />
-                </Space>
-                <br />
-                <br />
               </Col>
               <div style={{ marginTop: "8%" }} />
               {/* Row 2 */}
@@ -631,7 +648,7 @@ const ApprovedCases = () => {
                       placeholder="From"
                       Label="Amount From"
                       size="small"
-                      minLength={15}
+                      numLength={15}
                       fullWidth
                       name="AmountFrom"
                       value={
@@ -647,7 +664,7 @@ const ApprovedCases = () => {
                     <FormattedInputs
                       placeholder="To"
                       Label="Amount To"
-                      minLength={15}
+                      numLength={15}
                       fullWidth
                       size="small"
                       name="AmountTo"
@@ -727,12 +744,12 @@ const ApprovedCases = () => {
 
 
                   <SelectBox
-                    name="AdvanceClassificationID"
-                    value={form.AdvanceClassificationID}
-                    change={fieldsHandler}
-                    label="Classification of Advance"
                     propertyName={"title"}
-                    option={setupForms.ClassificationOfAdvances}
+                    option={setupForms.WOFReasons}
+                    name="WriteOffReason"
+                    value={form.WriteOffReason}
+                    change={fieldsHandler}
+                    label="Reason of Write Off"
                   />
                 </Col>
               </Row>
@@ -766,12 +783,12 @@ const ApprovedCases = () => {
 
 
                   <SelectBox
-                    propertyName={"title"}
-                    option={setupForms.WOFReasons}
-                    name="WriteOffReason"
-                    value={form.WriteOffReason}
+                    name="AdvanceClassificationID"
+                    value={form.AdvanceClassificationID}
                     change={fieldsHandler}
-                    label="Reason of Write Off"
+                    label="Classification of Advance"
+                    propertyName={"title"}
+                    option={setupForms.ClassificationOfAdvances}
                   />
                 </Col>
                 <Col lg={8} md={8} sm={24} align="left">
@@ -793,13 +810,35 @@ const ApprovedCases = () => {
                   </Radio.Group>
                 </Col>
                 <Col lg={4} md={4} sm={24}>
-                  <Button
-                    applyClass="btnMiniPrimary"
-                    text="Search"
-                    icon={<i className="icon-search icon-size-one"></i>}
-                    click={() => setsubmitType(1)}
-                    type="submit"
-                  />
+                  <Space>
+                    <Button
+                      applyClass="btnMiniPrimary"
+                      text="Search"
+                      icon={<i className="icon-search icon-size-one"></i>}
+                      click={() => setsubmitType(1)}
+                      type="submit"
+                    />
+                    <Button
+                      applyClass="btnSecondarySolidResetFull"
+                      text="Reset"
+                      icon={<i className="icon-reset icon-size-one"></i>}
+                      click={resetFilters}
+                      type="button"
+                    />
+                  </Space>
+                </Col>
+                {/* Export in the same row as Search / Reset, as on the reports
+                    (Charge Off 8 + Search/Reset 4 + Export 12 = one row) */}
+                <Col lg={12} md={12} sm={24} align="right">
+                  <Space>
+                    <Button
+                      type="submit"
+                      click={() => setsubmitType(2)}
+                      applyClass="transparentBtn"
+                      text="Export To Excel"
+                      icon={<i className="icon-export-excel icon-size-one"></i>}
+                    />
+                  </Space>
                 </Col>
                 <Col style={{ marginTop: "2%" }} lg={24} md={24} sm={24}>
                   <Table

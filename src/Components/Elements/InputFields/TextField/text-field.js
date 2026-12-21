@@ -62,7 +62,9 @@ const CustomizedTextField = ({
         }}
         placeholder={placeholder && placeholder}
         rows={rows}
-        value={value === null ? "" : value}
+        // null and undefined both show as empty: an undefined value made the box
+        // uncontrolled, so it showed typed text the screen had not stored
+        value={value === null || value === undefined ? "" : value}
         size={ANTD_SIZE[size] || "large"}
         status={error ? "error" : undefined}
         type={type}

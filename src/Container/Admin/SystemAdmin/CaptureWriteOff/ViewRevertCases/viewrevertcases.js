@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   rowMatchesSearch,
   WRITE_OFF_SEARCH_FIELDS,
@@ -60,6 +60,11 @@ const ViewRevertCases = () => {
   const [loadedFilter, setLoadedFilter] = useState(5);
   // search text applied to the rows (set by the Search button)
   const [appliedTerm, setAppliedTerm] = useState("");
+  // bumped after each Search once its rows are in place; drives the
+  // "No Matching Records Found" check
+  const [searchTick, setSearchTick] = useState(0);
+  // a Search that changed the duration waits for the new list first
+  const awaitingLoad = useRef(false);
   const [SearchTerm, setSearchTerm] = useState("");
   const [wofCustomerMasterID, setwofCustomerMasterID] = useState("");
   const handleCancel = () => setIsModalVisible(false);
@@ -271,7 +276,12 @@ const ViewRevertCases = () => {
     if (Success) {
       setOpen({
         flag: true,
-        message: Message,
+        // the backend says "No In Active Cases Found" when nothing matches;
+        // QA wants the wording below (changed here so no backend deploy is needed)
+        message:
+          Message === "No In Active Cases Found"
+            ? "No Matching Records Found"
+            : Message,
       });
       dispatch(HideNotification());
       // dispatch(ViewAllRevertedCasesForSystemAdmin(Details.userID, 5,SearchTerm));
@@ -283,6 +293,10 @@ const ViewRevertCases = () => {
     console.log("ListOFRevertCases", Message, Success);
     if (ListOFRevertCases !== undefined) {
       GenrateRows();
+    }
+    if (awaitingLoad.current) {
+      awaitingLoad.current = false;
+      setSearchTick((t) => t + 1);
     }
   }, [ListOFRevertCases]);
 
@@ -388,7 +402,12 @@ const ViewRevertCases = () => {
     if (action == 1) {
       // Search: apply the typed text, and load the chosen duration if it changed
       setAppliedTerm(SearchTerm.trim());
-      if (filter !== loadedFilter) fetchList(filter);
+      if (filter !== loadedFilter) {
+        awaitingLoad.current = true;
+        fetchList(filter);
+      } else {
+        setSearchTick((t) => t + 1);
+      }
     } else {
       // Reset: clear the box and go back to "Current Month Cases"
       setSearchTerm("");
@@ -403,6 +422,13 @@ const ViewRevertCases = () => {
     rowMatchesSearch(value, appliedTerm, WRITE_OFF_SEARCH_FIELDS, WRITE_OFF_DATE_FIELDS);
   // the loaded list narrowed by the applied search text
   const visibleRows = appliedTerm === "" ? rows : rows.filter(termMatches);
+  // after a Search, nothing to show -> say so
+  useEffect(() => {
+    if (searchTick > 0 && visibleRows.length === 0) {
+      setOpen({ flag: true, message: "No Matching Records Found" });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchTick]);
   useEffect(() => {
     dispatch(ViewAllRevertedCasesForSystemAdmin(Details.userID, 5, ""));
     dispatch(GetAdvanceClassification());

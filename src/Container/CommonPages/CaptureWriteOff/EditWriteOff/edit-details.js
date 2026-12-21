@@ -69,6 +69,14 @@ const EditWriteOffDetails = () => {
   });
   const [AccountNumber, setAccountNumber] = useState("Select...");
   const [saveValue, setsaveValue] = useState(null);
+  // the button's value is kept in a ref too: the button sets it and submits the
+  // form in the same click, so the submit handler still saw the old value
+  // (null on the first click) and Next / Save did nothing
+  const saveValueRef = useRef(null);
+  const chooseSaveValue = (v) => {
+    saveValueRef.current = v;
+    setsaveValue(v);
+  };
   let UserDetails = JSON.parse(localStorage.getItem("UserDetails"));
   const [AccountSection, setAccountSection] = useState([
     { AccountNumber: "", AccountDetails: {}, AccountCollateral: {} },
@@ -1120,6 +1128,8 @@ const EditWriteOffDetails = () => {
   };
   const goToSaveHandler = (e) => {
     e.preventDefault();
+    const chosenSave =
+      saveValueRef.current !== null ? saveValueRef.current : saveValue;
     setMisysSection({ ...misysSection });
     setAccountSection([...AccountSection]);
     setAccountDetails({ ...AccountDetails });
@@ -1233,7 +1243,7 @@ const EditWriteOffDetails = () => {
       RecoveryAfterWriteOff: recoveryWriteOffSection,
       SponsorOwnerDetail: sponsorOwnerDetail,
       UserID: UserDetails.userID,
-      SendForApproval: saveValue,
+      SendForApproval: chosenSave,
     };
     if (
       additionalDetailsSection.Remarks !== null &&
@@ -1254,13 +1264,13 @@ const EditWriteOffDetails = () => {
         setOpenWriteoff(true);
       } else {
         if (FinalObject.Accounts.length !== 0) {
-          if (saveValue == 0) {
+          if (chosenSave == 0) {
             setFinalDetails(FinalObject);
             setGoToSave(!goToSave);
-          } else if (saveValue == 1) {
+          } else if (chosenSave == 1) {
             dispatch(EditWriteOff(FinalObject, navigate, setOpen));
             setFinalDetails(FinalObject);
-          } else if (saveValue == 2) {
+          } else if (chosenSave == 2) {
             dispatch(EditWriteOff(FinalObject, navigate, setOpen));
             setFinalDetails(FinalObject);
           }
@@ -1614,11 +1624,13 @@ const EditWriteOffDetails = () => {
         if (WriteOffData.sponsorOwnerDetail) {
           let Sponser = WriteOffData.sponsorOwnerDetail.map((item) => {
             return {
-              DirectorTypeID: item.directorTypeID,
-              DirectorName: item.directorName,
-              CNIC: item.cnic,
-              FatherHusband: item.fatherHusband,
-              Address: item.address,
+              // a field missing from the reply is stored as "" (not
+              // undefined), so what the box shows is what gets checked
+              DirectorTypeID: item.directorTypeID ?? null,
+              DirectorName: item.directorName ?? "",
+              CNIC: item.cnic ?? "",
+              FatherHusband: item.fatherHusband ?? "",
+              Address: item.address ?? "",
             };
           });
           setSponsorOwnerDetail(Sponser);
@@ -2598,7 +2610,7 @@ const EditWriteOffDetails = () => {
               applyClass="buttonYellow"
               size="large"
               type="submit"
-              click={() => setsaveValue(0)}
+              click={() => chooseSaveValue(0)}
             />
           </Col>
           {/* <Grid item lg={2} md={2} sm={12}>
@@ -2609,7 +2621,7 @@ const EditWriteOffDetails = () => {
               icon={<i className="icon-save icon-size-one"></i>}
               applyClass="buttonPrimaryLarge"
               size="large"
-              click={() => setsaveValue(1)}
+              click={() => chooseSaveValue(1)}
             />
           </Grid>
 
@@ -2621,7 +2633,7 @@ const EditWriteOffDetails = () => {
               icon={<i className="icon-sent icon-size-one"></i>}
               applyClass="buttonPrimary2"
               size="large"
-              click={() => setsaveValue(2)}
+              click={() => chooseSaveValue(2)}
             />
           </Grid> */}
         </Row>

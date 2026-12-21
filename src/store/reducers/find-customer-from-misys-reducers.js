@@ -25,22 +25,27 @@ const reducer = (state = initialState, action) => {
           ? action.response.responseResult.recordMessage
           : "",
       };
-    case actions.FIND_CUSTOMER_FROM_MISYS_FAIL:
-      // alert(JSON.stringify(action))
-      // alert(JSON.stringify(action.response.responseResult))
-      console.log("FIND_CUSTOMER_FROM_MISYS_FAIL",action)
+    case actions.FIND_CUSTOMER_FROM_MISYS_FAIL: {
+      // the backend's error replies can carry no result object (null, "{}");
+      // reading recordMessage from those threw, and the action's catch then
+      // showed "Unable to connect to server"
+      const result =
+        action.response && typeof action.response.responseResult === "object"
+          ? action.response.responseResult
+          : null;
       return {
         ...state,
-        data: action.response !== undefined
-          ? action.response.responseResult
-          : "",
+        data: result,
         isLoading: false,
         isSuccess: false,
         isFail: true,
-        message:action.response.responseResult.recordMessage !== undefined||action.response!= undefined
-            ?action.response.responseResult.recordMessage
-            : action.response.responseMessage,
+        message:
+          (result && result.recordMessage) ||
+          (action.message !== undefined
+            ? action.message
+            : "Customer details could not be fetched, please contact support"),
       };
+    }
    case actions.RESET_STATE:
       return {
         ...state,

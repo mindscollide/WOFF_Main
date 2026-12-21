@@ -125,7 +125,8 @@ const CompleteReports = () => {
       });
       setForm({ ...form, ["WriteOffReason"]: idn });
     } else if (name === "WOFCode") {
-      setForm({ ...form, ["WOFCode"]: value });
+      // WOF Code: letters and digits, up to 6
+      setForm({ ...form, ["WOFCode"]: value.replace(/[^a-zA-Z0-9]/g, "").slice(0, 6) });
     } else if (name === "ChargeOfType") {
       setChargeOffError(false);
       setForm({ ...form, ChargeOfType: value });
@@ -193,6 +194,20 @@ const CompleteReports = () => {
   };
 
   // dispatch action here to make api post request
+  // Reset: clear every filter (dates, amounts, codes, drop-downs, Charge Off)
+  // and run the search with no filters, so all records show again
+  const resetFilters = () => {
+    const cleared = { ...structure, WOFCode: "" };
+    setForm(cleared);
+    setLength(13);
+    setAdvanceClassificationIDValue("");
+    setManagementUnitIDValue("");
+    setWriteOffReasonValue("");
+    setEnableRadio(true);
+    setChargeOffError(false);
+    dispatch(completeReport({ ...cleared }));
+  };
+
   const handleSubmit = (e, submitType) => {
     e.preventDefault();
     // Charged Off needs New or Old Charge-Off picked
@@ -265,18 +280,18 @@ const CompleteReports = () => {
       });
     }
     setRows(addedKey);
-    // a message only when nothing was found, and only for a search made on this
-    // screen (the store still holds the last report's result when you arrive,
-    // which showed "Record Found" on opening any report)
-    if (
-      reports.completeReport !== initialList.current &&
-      !reports.isRecordFound &&
-      reports.recordMessage
-    ) {
+    // "No Matching Records Found" only after a search made on this screen that
+    // returned no rows (the store still holds the last report's result when
+    // you arrive, so opening a report shows nothing). Nothing is shown when
+    // rows are found. The list can come back empty, missing or as a non-list
+    // on failure, so all of those count as "no rows".
+    const result = reports.completeReport;
+    const noRows = !Array.isArray(result) || result.length === 0;
+    if (result !== initialList.current && (noRows || !reports.isRecordFound)) {
       setOpen({
         ...open,
         open: true,
-        message: reports.recordMessage,
+        message: "No Matching Records Found",
       });
     }
     // setForm(JSON.parse(JSON.stringify(structure)));
@@ -495,13 +510,22 @@ const CompleteReports = () => {
               </Col>
               {/* <Grid item lg={5} md={5} sm={12}></Grid> */}
               <Col lg={4} md={4} sm={24}>
-                <Button
-                  applyClass="btnMiniPrimary"
-                  text="Search"
-                  icon={<i className="icon-search icon-size-one"></i>}
-                  click={() => setsubmitType(1)}
-                  type="submit"
-                />
+                <Space>
+                  <Button
+                    applyClass="btnMiniPrimary"
+                    text="Search"
+                    icon={<i className="icon-search icon-size-one"></i>}
+                    click={() => setsubmitType(1)}
+                    type="submit"
+                  />
+                  <Button
+                    applyClass="btnSecondarySolidResetFull"
+                    text="Reset"
+                    icon={<i className="icon-reset icon-size-one"></i>}
+                    click={resetFilters}
+                    type="button"
+                  />
+                </Space>
               </Col>
               <Col lg={20} md={20} sm={24} align="right">
                 <Space>

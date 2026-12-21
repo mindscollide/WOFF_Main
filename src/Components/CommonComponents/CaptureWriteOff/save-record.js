@@ -85,6 +85,8 @@ const SaveRecord = ({
       array[sectionIndex]["DirectorTypeID"] = val;
       setSponsorOwnerDetail(array);
     } else if (name === "DirectorName" || name === "FatherHusband") {
+      // letters and spaces only, up to 100 (QA, Dec 2026)
+      value = value.replace(/[^a-zA-Z ]/g, "").slice(0, 100);
       if (value.match(letters)) {
         array = [...sponsorOwnerDetail];
         array[sectionIndex][name] = value;
@@ -403,7 +405,7 @@ const SaveRecord = ({
                       size="large"
                       label="Name of Proprietor/Director/Partner"
                       fullWidth
-                      textLength={300}
+                      textLength={100}
                       change={(e, v) => sponsorOwnerDetailHandler(e, v, ind)}
                       value={item.DirectorName}
                       name="DirectorName"
@@ -434,7 +436,7 @@ const SaveRecord = ({
                       size="large"
                       required
                       fullWidth
-                      textLength={300}
+                      textLength={100}
                       change={(e, v) => sponsorOwnerDetailHandler(e, v, ind)}
                       value={item.FatherHusband}
                       name="FatherHusband"

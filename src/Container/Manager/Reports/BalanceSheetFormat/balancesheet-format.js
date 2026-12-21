@@ -129,6 +129,17 @@ const BalanceSheetFormat = () => {
     }
     console.log(form);
   };
+  // Reset: clear every filter (dates, amounts, codes, drop-downs, Charge Off)
+  // and run the search with no filters, so all records show again
+  const resetFilters = () => {
+    const cleared = { ...structure, WOFCode: "" };
+    setForm(cleared);
+
+    setEnableRadio(true);
+    setChargeOffError(false);
+    dispatch(balanceSheetReport({ ...cleared, AdvanceClassificationID: 0 }));
+  };
+
   const handleSubmit = (e, submitType) => {
     e.preventDefault();
     // Charged Off needs New or Old Charge-Off picked
@@ -194,18 +205,18 @@ const BalanceSheetFormat = () => {
     }
     setRows(addedKey);
     console.log("balcne", addedKey);
-    // a message only when nothing was found, and only for a search made on this
-    // screen (the store still holds the last report's result when you arrive,
-    // which showed "Record Found" on opening any report)
-    if (
-      reports.balanceSheetReport !== initialList.current &&
-      !reports.isRecordFound &&
-      reports.recordMessage
-    ) {
+    // "No Matching Records Found" only after a search made on this screen that
+    // returned no rows (the store still holds the last report's result when
+    // you arrive, so opening a report shows nothing). Nothing is shown when
+    // rows are found. The list can come back empty, missing or as a non-list
+    // on failure, so all of those count as "no rows".
+    const result = reports.balanceSheetReport;
+    const noRows = !Array.isArray(result) || result.length === 0;
+    if (result !== initialList.current && (noRows || !reports.isRecordFound)) {
       setOpen({
         ...open,
         open: true,
-        message: reports.recordMessage,
+        message: "No Matching Records Found",
       });
     }
     // setForm(JSON.parse(JSON.stringify(structure)));
@@ -331,22 +342,6 @@ const BalanceSheetFormat = () => {
               <Col lg={6} md={6} sm={24}>
 
 
-                <SelectBox
-                  name="AdvanceClassificationID"
-                  value={form.AdvanceClassificationID}
-                  change={fieldsHandler}
-                  label="Classification of Advance"
-                  option={setupForms.ClassificationOfAdvances}
-                  propertyName={"title"}
-                />
-              </Col>
-            </Row>
-            {/* Row 03 */}
-
-            <Row gutter={8}>
-              <Col lg={6} md={6} sm={24}>
-
-
                 <TextField
                   label="WOF Code"
                   name="WOFCode"
@@ -355,6 +350,22 @@ const BalanceSheetFormat = () => {
                   // label={"WOFCode"}
                   size="small"
                   fullWidth />
+              </Col>
+            </Row>
+            {/* Row 03 */}
+
+            <Row gutter={8}>
+              <Col lg={6} md={6} sm={24}>
+
+
+                <SelectBox
+                  name="AdvanceClassificationID"
+                  value={form.AdvanceClassificationID}
+                  change={fieldsHandler}
+                  label="Classification of Advance"
+                  option={setupForms.ClassificationOfAdvances}
+                  propertyName={"title"}
+                />
               </Col>
               <Col lg={6} md={6} sm={24} align="left">
                 <label>
@@ -385,13 +396,22 @@ const BalanceSheetFormat = () => {
               </Col>
               <Col lg={6} md={6} sm={24}>
                 <div style={{ marginTop: "9%" }} />
-                <Button
-                  applyClass="btnMiniPrimary"
-                  text="Search"
-                  icon={<i className="icon-search icon-size-one"></i>}
-                  click={() => setsubmitType(1)}
-                  type="submit"
-                />
+                <Space>
+                  <Button
+                    applyClass="btnMiniPrimary"
+                    text="Search"
+                    icon={<i className="icon-search icon-size-one"></i>}
+                    click={() => setsubmitType(1)}
+                    type="submit"
+                  />
+                  <Button
+                    applyClass="btnSecondarySolidResetFull"
+                    text="Reset"
+                    icon={<i className="icon-reset icon-size-one"></i>}
+                    click={resetFilters}
+                    type="button"
+                  />
+                </Space>
               </Col>
               <Col lg={6} md={6} sm={24} align="right">
                 <div style={{ marginTop: "9%" }} />

@@ -55,7 +55,7 @@ const ListOffWriteOff = () => {
   const [filter, setfilter] = useState(DEFAULT_DURATION);
   // the list that is loaded (filter = what the dropdown shows, loaded only on Search)
   const [loadedFilter, setLoadedFilter] = useState(DEFAULT_DURATION);
-  // bumped by each Search, so an empty result can say "Records not Found"
+  // bumped by each Search, so an empty result can say "No Matching Records Found"
   const [searchTick, setSearchTick] = useState(0);
   // search text applied to the rows (set by the Search button)
   const [appliedTerm, setAppliedTerm] = useState("");
@@ -216,7 +216,7 @@ const ListOffWriteOff = () => {
     rowMatchesSearch(value, appliedTerm, WRITE_OFF_SEARCH_FIELDS, WRITE_OFF_DATE_FIELDS);
   // the loaded list narrowed by the applied search text
   const visibleRows = appliedTerm === "" ? rows : rows.filter(termMatches);
-  // after a Search, once its list has finished loading, say "Records not Found"
+  // after a Search, once its list has finished loading, say "No Matching Records Found"
   // only if nothing matches. Read from the store's own list and loading flag:
   // the table rows are built from it a moment later, and the old rows (still
   // empty while a new duration loads) made the message show next to results.
@@ -225,7 +225,7 @@ const ListOffWriteOff = () => {
     const loaded = writeOffCases.ListOFPendingAndApprovedCases || [];
     const matching = appliedTerm === "" ? loaded : loaded.filter(termMatches);
     if (matching.length === 0) {
-      setOpen({ flag: true, message: "Records not Found" });
+      setOpen({ flag: true, message: "No Matching Records Found" });
     }
   }, [searchTick, writeOffCases.Loading, writeOffCases.ListOFPendingAndApprovedCases]);
   const [approvalHistModal, setApprovalHistModal] = useState(false);

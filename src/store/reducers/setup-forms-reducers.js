@@ -147,7 +147,9 @@ const SetupFormReducer = (state = initialState, action) => {
         ApprovedUserList: action.response,
       };
     case actions.GET_All_APPROVED_CASES_FAIL:
-      return { ...state, Loading: false, Fail: true };
+      // a search with no match: empty the list (it used to keep the previous
+      // rows, so the grid did not change and no message could be shown)
+      return { ...state, Loading: false, Fail: true, ApprovedUserList: [] };
     case actions.GET_All_REVERT_CASES_SUCCESS:
       return {
         ...state,

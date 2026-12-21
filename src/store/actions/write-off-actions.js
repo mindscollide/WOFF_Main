@@ -149,7 +149,8 @@ const EditWriteOff = (object, navigate, setOpen) => {
           dispatch(EditOffWriteOffFail(response.data.recordMessage, true));
           setOpen({
             open: true,
-            message: response.data.responseResult,
+            // the backend sends "{}" (or a raw SQL error) when the save fails
+            message: "Record Not Updated",
           });
         }
       })
@@ -215,7 +216,8 @@ const EditApprovedWriteOff = (object, navigate, setOpen, routeCheck) => {
           dispatch(EditOffWriteOffFail(response.data.responseMessage, true));
           setOpen({
             open: true,
-            message: response.data.responseMessage,
+            // never show the backend error text (SQL / stack trace) to the user
+            message: "Record Not Updated",
           });
         }
       })

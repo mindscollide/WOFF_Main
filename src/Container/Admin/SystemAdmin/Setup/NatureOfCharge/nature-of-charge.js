@@ -247,7 +247,7 @@ const NatureOfCharge = () => {
             icon={<Search />}
             applyClass="btnDarkSolid"
             size="small"
-            click={() => dispatch(SearchNatureOfCharge(natureofCharge.Title, () => setOpen({ flag: true, message: "Records Not Found" })))}
+            click={() => dispatch(SearchNatureOfCharge(natureofCharge.Title, () => setOpen({ flag: true, message: "No Matching Records Found" })))}
           />
         </Col>
         <Col lg={4} md={4} sm={24}>

@@ -17,10 +17,11 @@ const findCustomerFromMysisSuccess = (response) => {
   };
 };
 
-const findCustomerFromMysisFail = (response) => {
+const findCustomerFromMysisFail = (response, message) => {
   return {
     type: actions.FIND_CUSTOMER_FROM_MISYS_FAIL,
     response: response,
+    message: message,
   };
 };
 const ResetState = () => {
@@ -236,8 +237,20 @@ const findCustomerFromMysis = (
       })
       .catch((res) => {
         console.log("findCustomerFromMysis findCustomerFromMysisFail", res);
-        // dispatch(findCustomerFromMysisFail());
-        dispatch(SomeThingWentWrong(res));
+        if (res && res.isAxiosError) {
+          // no reply at all (server down / unreachable)
+          dispatch(findCustomerFromMysisFail(undefined, ""));
+          dispatch(SomeThingWentWrong(res));
+        } else {
+          // a reply came but could not be read: say so under the code box
+          // instead of "Unable to connect to server"
+          dispatch(
+            findCustomerFromMysisFail(
+              undefined,
+              "Customer details could not be fetched, please contact support"
+            )
+          );
+        }
       });
   };
 };

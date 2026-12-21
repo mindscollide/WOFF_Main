@@ -1909,7 +1909,7 @@ const SearchBorrowerType = (Title, onEmpty) => {
           } else {
             // no match: empty the table instead of leaving the old rows
             dispatch(BorrowerTypeSuccess([]));
-            // the screen shows its own "Records Not Found" message
+            // the screen shows its own "No Matching Records Found" message
             if (onEmpty) onEmpty();
           }
         } else {
@@ -1955,7 +1955,7 @@ const SearchManagementUnit = (Title, onEmpty) => {
           } else {
             // no match: empty the table instead of leaving the old rows
             dispatch(ManagementUnitSuccess([]));
-            // the screen shows its own "Records Not Found" message
+            // the screen shows its own "No Matching Records Found" message
             if (onEmpty) onEmpty();
           }
         } else {
@@ -2004,7 +2004,7 @@ const SearchAddvanceClassification = (Title, onEmpty) => {
           } else {
             // no match: empty the table instead of leaving the old rows
             dispatch(AdvanceClassificationSuccess([]));
-            // the screen shows its own "Records Not Found" message
+            // the screen shows its own "No Matching Records Found" message
             if (onEmpty) onEmpty();
           }
         } else {
@@ -2050,7 +2050,7 @@ const SearchNatureOfCharge = (Title, onEmpty) => {
           } else {
             // no match: empty the table instead of leaving the old rows
             dispatch(NatureofChargeSuccess([]));
-            // the screen shows its own "Records Not Found" message
+            // the screen shows its own "No Matching Records Found" message
             if (onEmpty) onEmpty();
           }
         } else {
@@ -2096,7 +2096,7 @@ const SearchNatureOfSecurity = (Title, onEmpty) => {
           } else {
             // no match: empty the table instead of leaving the old rows
             dispatch(NatureOfSecuritySuccess([]));
-            // the screen shows its own "Records Not Found" message
+            // the screen shows its own "No Matching Records Found" message
             if (onEmpty) onEmpty();
           }
         } else {
@@ -2142,7 +2142,7 @@ const SearchWOFReason = (Title, onEmpty) => {
           } else {
             // no match: empty the table instead of leaving the old rows
             dispatch(WOFReasonSuccess([]));
-            // the screen shows its own "Records Not Found" message
+            // the screen shows its own "No Matching Records Found" message
             if (onEmpty) onEmpty();
           }
         } else {
@@ -2188,7 +2188,7 @@ const SearchApprovalReason = (Title, onEmpty) => {
           } else {
             // no match: empty the table instead of leaving the old rows
             dispatch(ApprovalReasonSuccess([]));
-            // the screen shows its own "Records Not Found" message
+            // the screen shows its own "No Matching Records Found" message
             if (onEmpty) onEmpty();
           }
         } else {
@@ -2234,7 +2234,7 @@ const SearchRejectionReason = (Title, onEmpty) => {
           } else {
             // no match: empty the table instead of leaving the old rows
             dispatch(RejectionReasonSuccess([]));
-            // the screen shows its own "Records Not Found" message
+            // the screen shows its own "No Matching Records Found" message
             if (onEmpty) onEmpty();
           }
         } else {
@@ -2447,7 +2447,7 @@ const SearchApprovalFlow = (ApprovalFlowName, ApprovalFlowDescription, onEmpty) 
           } else {
             // no match: empty the table instead of leaving the old rows
             dispatch(ApprovalFlowSuccess([]));
-            // the screen shows its own "Records Not Found" message
+            // the screen shows its own "No Matching Records Found" message
             if (onEmpty) onEmpty();
           }
         } else {

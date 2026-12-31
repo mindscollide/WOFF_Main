@@ -93,6 +93,8 @@ const SaveRecord = ({
         setSponsorOwnerDetail(array);
       }
     } else {
+      // Personal Address: up to 300 characters (QA, Dec 2026)
+      if (name === "Address") value = value.slice(0, 300);
       array = [...sponsorOwnerDetail];
       array[sectionIndex][name] = value;
       setSponsorOwnerDetail(array);
@@ -449,6 +451,7 @@ const SaveRecord = ({
                       multiline
                       rows={5}
                       label="Personal Address"
+                      textLength={300}
                       fullWidth
                       change={(e, v) => sponsorOwnerDetailHandler(e, v, ind)}
                       value={item.Address}

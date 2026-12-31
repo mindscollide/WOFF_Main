@@ -48,6 +48,8 @@ const PendingApprovals = () => {
   const [loadedFilter, setLoadedFilter] = useState(5);
   // search text applied to the rows (set by the Search button)
   const [appliedTerm, setAppliedTerm] = useState("");
+  // bumped by each Search, so an empty result can say "No Matching Records Found"
+  const [searchTick, setSearchTick] = useState(0);
   const approvalHistoryFromStore = wofApprovals.viewApprovalHistory;
   const [ApprovalHistory, setviewApprovalHistory] = useState([]);
   const dispatch = useDispatch();
@@ -385,11 +387,13 @@ const PendingApprovals = () => {
     if (action == 1) {
       // Search: apply the typed text, and load the chosen duration if it changed
       setAppliedTerm(SearchTerm.trim());
+      setSearchTick((t) => t + 1);
       if (filter !== loadedFilter) fetchList(filter);
     } else {
       // Reset: clear the box and go back to "Current Month Cases"
       setSearchTerm("");
       setAppliedTerm("");
+      setSearchTick(0);
       if (filter !== 5 || loadedFilter !== 5) {
         setfilter(5);
         fetchList(5);
@@ -503,6 +507,15 @@ const PendingApprovals = () => {
       setrows(wofApprovals.Approvals);
     }
   }, [wofApprovals.Approvals]);
+  // after a Search, once its list has loaded, say so when nothing matches (QA, Dec 2026)
+  useEffect(() => {
+    if (searchTick === 0 || wofApprovals.Loading) return;
+    const loaded = wofApprovals.Approvals || [];
+    const matching = appliedTerm === "" ? loaded : loaded.filter(termMatches);
+    if (matching.length === 0) {
+      setOpen({ open: true, message: "No Matching Records Found" });
+    }
+  }, [searchTick, wofApprovals.Loading, wofApprovals.Approvals]);
   return (
     <>
       {/* >>>>>>>>>>>>>>>>>>>Row 01<<<<<<<<<<<<<<<<<<<<< */}

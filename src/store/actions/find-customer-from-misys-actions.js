@@ -42,7 +42,10 @@ const findCustomerFromMysis = (
   setMisysError,
   misysError,
   setMisysErrMsg,
-  misysErrMsg
+  misysErrMsg,
+  // called with the case ID when the code has an open, still editable case
+  // (saved, not sent): the Add screen then opens that case in Edit (QA, Dec 2026)
+  onEditableCase
 ) => {
   // var dat = data.toUpperCase();
   var dataToPOST = "";
@@ -88,7 +91,8 @@ const findCustomerFromMysis = (
               setMisysError,
               misysError,
               setMisysErrMsg,
-              misysErrMsg
+              misysErrMsg,
+              onEditableCase
             )
           );
           // }
@@ -203,6 +207,18 @@ const findCustomerFromMysis = (
               "findCustomerFromMysis findCustomerFromMysisFail",
               res.data.responseResult
             );
+            const result = res.data.responseResult || {};
+            // an open case that is only saved (status 1) is edited instead of
+            // blocked; a case in the approval flow keeps "Cases pending against ..."
+            if (
+              onEditableCase &&
+              result.canEditExistingCase === true &&
+              Number(result.existingCaseID) > 0
+            ) {
+              dispatch(findCustomerFromMysisFail(undefined, ""));
+              onEditableCase(Number(result.existingCaseID));
+              return;
+            }
             dispatch(findCustomerFromMysisFail(res.data));
 
             setMisysSection({

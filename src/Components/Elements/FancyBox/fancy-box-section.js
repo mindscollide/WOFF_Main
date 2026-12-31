@@ -111,6 +111,8 @@ console.log("SectionDetails fancy",SectionDetails)
                   rows={AccountSancationInfo}
                   columns={columns}
                   scroll={{ x: "max-content" }}
+                  // 5 sanction records per page (QA, Dec 2026)
+                  pagination={{ pageSize: 5, showSizeChanger: false }}
                 />
               </Col>
             </div>

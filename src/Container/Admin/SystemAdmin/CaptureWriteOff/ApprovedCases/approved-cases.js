@@ -809,7 +809,7 @@ const ApprovedCases = () => {
                     </Radio>
                   </Radio.Group>
                 </Col>
-                <Col lg={4} md={4} sm={24}>
+                <Col lg={6} md={6} sm={24}>
                   <Space>
                     <Button
                       applyClass="btnMiniPrimary"
@@ -828,8 +828,9 @@ const ApprovedCases = () => {
                   </Space>
                 </Col>
                 {/* Export in the same row as Search / Reset, as on the reports
-                    (Charge Off 8 + Search/Reset 4 + Export 12 = one row) */}
-                <Col lg={12} md={12} sm={24} align="right">
+                    (Charge Off 8 + Search/Reset 6 + Export 10 = one row; Search/Reset
+                    need 6 or Reset spills under the Export column) */}
+                <Col lg={10} md={10} sm={24} align="right">
                   <Space>
                     <Button
                       type="submit"

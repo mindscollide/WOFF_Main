@@ -45,9 +45,64 @@ import {
   CommaFormter,
 } from "../../../../Common/Functions/date-formatter";
 import { PlusOutlined as AddIcon } from "@ant-design/icons";
+import { useNavigate } from "react-router";
+import { enableGoBack, activeEdit } from "../../../../store/actions/ui-actions";
+
+// the per-account amount fields (Amount Before Negotiated Settlement, Amount
+// Paid by the Borrower at Settlement, Financial Relief Allowed)
+const EMPTY_AMOUNTS = {
+  ABNSOutstandingPrincipal: 0,
+  ABNSOutstandingNominal: 0,
+  ABNSOutstandingNonAccural: 0,
+  ABNSOtherCharges: 0,
+  ABNSPenalInterest: 0,
+  ABNSTotal: 0,
+  APBSOutstandingPrincipal: 0,
+  APBSOutstandingNominal: 0,
+  APBSOutstandingNonAccural: 0,
+  APBSOtherCharges: 0,
+  APBSPenalInterest: 0,
+  APBSTotal: 0,
+  FRAPrincipal: 0,
+  FRANominated: 0,
+  FRANonAccural: 0,
+  FRAOtherCharges: 0,
+  FRAPenalInterest: 0,
+  FRATotal: 0,
+};
+// amounts typed into the emptied sections for an account that is already in
+// the list are added to that account's saved amounts (QA, Dec 2026)
+const PART_KEYS = Object.keys(EMPTY_AMOUNTS).filter((k) => !/Total$/.test(k));
+const toNum = (v) => (isNaN(Number(v)) ? 0 : Number(v));
+const sumParts = (o, prefix) =>
+  PART_KEYS.filter((k) => k.startsWith(prefix)).reduce(
+    (a, k) => parseFloat((a + toNum(o[k])).toFixed(2)),
+    0
+  );
+const addAmounts = (saved, entered) => {
+  const merged = { ...entered };
+  PART_KEYS.forEach((k) => {
+    merged[k] = parseFloat((toNum(saved[k]) + toNum(entered[k])).toFixed(2));
+  });
+  merged.ABNSTotal = sumParts(merged, "ABNS");
+  merged.APBSTotal = sumParts(merged, "APBS");
+  merged.FRATotal = sumParts(merged, "FRA");
+  return merged;
+};
 const AddWriteOff = () => {
   const { Title } = Typography;
   const dispatch = useDispatch();
+  const navigate = useNavigate();
+  // the searched code already has a saved (not sent) case: open it in Edit,
+  // the same way the list's Edit icon does (QA, Dec 2026)
+  const openExistingCaseInEdit = (caseID) => {
+    localStorage.setItem("parent", "");
+    localStorage.setItem("child", "");
+    dispatch(enableGoBack());
+    dispatch(activeEdit());
+    localStorage.setItem("wofCustomerMasterID", JSON.stringify(caseID));
+    navigate("/Wof/DataEntryUser/EditWriteOffDetails");
+  };
   const [misysError, setMisysError] = useState(false);
   const [misysErrMsg, setMisysErrMsg] = useState("");
   const [enableRadio, setEnableRadio] = useState(true);
@@ -114,6 +169,9 @@ const AddWriteOff = () => {
   ]);
   const [AccountNumber, setAccountNumber] = useState("Select...");
   const [AccountSection, setAccountSection] = useState([]);
+  // true while the amount sections hold an account's saved amounts (picked
+  // from the list): Add/Update then replaces them instead of adding to them
+  const amountsLoadedRef = useRef(false);
   const [allinput, setallinput] = useState(false);
   const [AccountDetails, setAccountDetails] = useState({
     FacCode: null,
@@ -217,7 +275,8 @@ const AddWriteOff = () => {
           setMisysError,
           misysError,
           setMisysErrMsg,
-          misysErrMsg
+          misysErrMsg,
+          openExistingCaseInEdit
         )
       );
     } else {
@@ -255,6 +314,7 @@ const AddWriteOff = () => {
         console.log("before update");
 
         setButtonText("Add Record");
+        amountsLoadedRef.current = false;
         dispatch(
           findCustomerAccountDetailsFromMysis(
             val,
@@ -283,6 +343,7 @@ const AddWriteOff = () => {
         console.log("CheckAllInput after update 11", AccountSection);
         setButtonText("Update Record");
         if (AccountSection[index].AccountDetails != undefined) {
+          amountsLoadedRef.current = true;
           setAccountDetails(AccountSection[index].AccountDetails);
         }
         if (AccountSection[index].AccountSancationInfo != undefined) {
@@ -855,9 +916,18 @@ const AddWriteOff = () => {
         setAccountSection(PreviousAccounts);
       } else {
         PreviousAccounts[index].AccountNumber = AccountNumber;
-        PreviousAccounts[index].AccountDetails = AccountDetails;
+        PreviousAccounts[index].AccountDetails = amountsLoadedRef.current
+          ? AccountDetails
+          : addAmounts(PreviousAccounts[index].AccountDetails || {}, AccountDetails);
         setAccountSection(PreviousAccounts);
       }
+      amountsLoadedRef.current = false;
+      // the amounts now sit in Consolidated: empty the three amount sections
+      // for the next entry (QA, Dec 2026). The saved account keeps its own
+      // copy; picking the account again loads it back. allinput goes false so
+      // a click on Add/Update with empty boxes can't overwrite that copy.
+      setAccountDetails({ ...AccountDetails, ...EMPTY_AMOUNTS });
+      setallinput(false);
     }
     // else{
     //   setOpen({
@@ -1984,7 +2054,7 @@ const AddWriteOff = () => {
                 rows={AccountCollateralValue}
                 columns={columns}
                 scroll={{ x: "max-content" }}
-                pagination={true}
+                pagination={{ pageSize: 5, showSizeChanger: false }}
               />
               <div style={{ marginTop: "2%" }} />
               <Col lg={24} md={24} sm={24} xs={24} align="center">
@@ -2248,8 +2318,9 @@ const AddWriteOff = () => {
               <Radio.Group
                 onChange={collateralSectionHandler}
                 name="WillfullDefaulter"
-                // value={collateralSection.WillfullDefaulter}
-                defaultValue={2}
+                // set by Remarks: Book Cleaning -> Yes, Settlement -> No (QA, Dec 2026)
+                value={collateralSection.WillfullDefaulter}
+                disabled={additionalDetailsSection.Remarks == 1 || additionalDetailsSection.Remarks == 2}
               >
                 <Radio value={1}>Yes</Radio>
                 <Radio value={2}>No</Radio>

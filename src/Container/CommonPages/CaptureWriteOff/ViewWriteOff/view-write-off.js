@@ -727,17 +727,18 @@ const ViewWriteOffs = () => {
               rows={AccountCollateralValue}
               columns={columns}
               scroll={{ x: "max-content" }}
-              pagination={true}
+              pagination={{ pageSize: 5, showSizeChanger: false }}
             />
           </Col>
         </Row>
         <div style={{ marginTop: "20px" }} />
         <FancyBox
+          // shown empty: the amounts are in Consolidated below (QA, Dec 2026)
           state={null}
-          ViewState={AccountDetails}
-          ABNSTotal={AccountDetails.abnsTotal}
-          APBSTotal={AccountDetails.apbsTotal}
-          FRATotal={AccountDetails.fraTotal}
+          ViewState={{}}
+          ABNSTotal={null}
+          APBSTotal={null}
+          FRATotal={null}
           disable={true}
         />
         <Row gutter={16} style={{ backgroundColor: "#E8F3F3" }}>
@@ -802,7 +803,9 @@ const ViewWriteOffs = () => {
             />
           </Col>
           <Col lg={6} md={6} sm={24}>
-            <b style={{ fontSize: "0.7rem" }}>{"Date of Approval"}</b>
+            {/* label shown once, as the picker's floating label (QA, Dec 2026);
+                the spacer keeps the box level with its neighbours */}
+            <div style={{ marginTop: "20px" }} />
             <DatePicker
               size="large"
               width="100%"
@@ -818,14 +821,14 @@ const ViewWriteOffs = () => {
             />
           </Col>
           <Col lg={12} md={12} sm={24}>
-            <b style={{ fontSize: "0.7rem" }}>{"Date of Write Off"}</b>
+            <div style={{ marginTop: "20px" }} />
             <DatePicker
               size="large"
               width="100%"
               DateRange
               disable
               name="DateOfWriteoff"
-              placeholder={"Date of Write off *"}
+              placeholder={"Date of Write Off"}
               value={
                 additionalDetailsSection.dateOfWriteOff
                   ? DateDisplayFormat(additionalDetailsSection.dateOfWriteOff)

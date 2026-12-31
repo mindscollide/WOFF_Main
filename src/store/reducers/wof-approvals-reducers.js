@@ -29,7 +29,8 @@ const reducer = (state = initialState, action) => {
       const { Load, Approvals } = action.response;
       return { ...state, Loading: Load, Approvals: Approvals };
     case actions.GET_APPROVALS_FAIL:
-      return { ...state, Loading: action.response };
+      // no cases for the chosen duration: empty the list (it kept the previous rows)
+      return { ...state, Loading: false, Approvals: [] };
 
     case actions.SAVE_APPROVALS_INIT:
       return { ...state, Loading: true };

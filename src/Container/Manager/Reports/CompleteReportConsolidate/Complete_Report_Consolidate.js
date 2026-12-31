@@ -484,7 +484,7 @@ const CompleteReportsConsolidate = () => {
                 ) : null}
               </Col>
               {/* <Grid item lg={5} md={5} sm={12} ></Grid> */}
-              <Col lg={4} md={4} sm={24}>
+              <Col lg={6} md={6} sm={24}>
                 <Space>
                   <Button
                     applyClass="btnMiniPrimary"
@@ -502,7 +502,7 @@ const CompleteReportsConsolidate = () => {
                   />
                 </Space>
               </Col>
-              <Col lg={20} md={20} sm={24} align="right">
+              <Col lg={18} md={18} sm={24} align="right">
                 <Space>
                   <Button
                     type="submit"

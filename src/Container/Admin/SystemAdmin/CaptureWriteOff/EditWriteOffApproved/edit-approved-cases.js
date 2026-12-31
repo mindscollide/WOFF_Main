@@ -38,6 +38,48 @@ import {
   GetWOFReason,
 } from "../../../../../store/actions/setup-forms-actions";
 import { PlusOutlined as AddIcon } from "@ant-design/icons";
+
+// the per-account amount fields (Amount Before Negotiated Settlement, Amount
+// Paid by the Borrower at Settlement, Financial Relief Allowed)
+const EMPTY_AMOUNTS = {
+  ABNSOutstandingPrincipal: 0,
+  ABNSOutstandingNominal: 0,
+  ABNSOutstandingNonAccural: 0,
+  ABNSOtherCharges: 0,
+  ABNSPenalInterest: 0,
+  ABNSTotal: 0,
+  APBSOutstandingPrincipal: 0,
+  APBSOutstandingNominal: 0,
+  APBSOutstandingNonAccural: 0,
+  APBSOtherCharges: 0,
+  APBSPenalInterest: 0,
+  APBSTotal: 0,
+  FRAPrincipal: 0,
+  FRANominated: 0,
+  FRANonAccural: 0,
+  FRAOtherCharges: 0,
+  FRAPenalInterest: 0,
+  FRATotal: 0,
+};
+// amounts typed into the emptied sections for an account that is already in
+// the list are added to that account's saved amounts (QA, Dec 2026)
+const PART_KEYS = Object.keys(EMPTY_AMOUNTS).filter((k) => !/Total$/.test(k));
+const toNum = (v) => (isNaN(Number(v)) ? 0 : Number(v));
+const sumParts = (o, prefix) =>
+  PART_KEYS.filter((k) => k.startsWith(prefix)).reduce(
+    (a, k) => parseFloat((a + toNum(o[k])).toFixed(2)),
+    0
+  );
+const addAmounts = (saved, entered) => {
+  const merged = { ...entered };
+  PART_KEYS.forEach((k) => {
+    merged[k] = parseFloat((toNum(saved[k]) + toNum(entered[k])).toFixed(2));
+  });
+  merged.ABNSTotal = sumParts(merged, "ABNS");
+  merged.APBSTotal = sumParts(merged, "APBS");
+  merged.FRATotal = sumParts(merged, "FRA");
+  return merged;
+};
 const EditApprovedCases = () => {
   const { Title } = Typography;
   let WriteOffData = useSelector((state) => state.writeOffCases.WriteOffData);
@@ -75,6 +117,9 @@ const EditApprovedCases = () => {
   // form in the same click, so the submit handler still saw the old value
   // (null on the first click) and Next / Save did nothing
   const saveValueRef = useRef(null);
+  // true while the amount sections hold an account's saved amounts (picked
+  // from the list): Update then replaces them instead of adding to them
+  const amountsLoadedRef = useRef(false);
   const chooseSaveValue = (v) => {
     saveValueRef.current = v;
     setsaveValue(v);
@@ -683,6 +728,7 @@ const EditApprovedCases = () => {
       let index = AccountSection.findIndex((x) => x.AccountNumber === val);
       if (index !== -1) {
         let Data = AccountSection[index].AccountDetails;
+        amountsLoadedRef.current = true;
         let Data2 = AccountSection[index].AccountSancationInfo;
         let Data3 = AccountSection[index].AccountCollateral;
         setAccountDetails({
@@ -914,9 +960,18 @@ const EditApprovedCases = () => {
         setAccountSection(PreviousAccounts);
       } else {
         PreviousAccounts[index].AccountNumber = AccountNumber;
-        PreviousAccounts[index].AccountDetails = AccountDetails;
+        PreviousAccounts[index].AccountDetails = amountsLoadedRef.current
+          ? AccountDetails
+          : addAmounts(PreviousAccounts[index].AccountDetails || {}, AccountDetails);
         setAccountSection(PreviousAccounts);
       }
+      amountsLoadedRef.current = false;
+      // the amounts now sit in Consolidated: empty the three amount sections
+      // for the next entry (QA, Dec 2026). The saved account keeps its own
+      // copy; picking the account again loads it back. allinput goes false so
+      // a click on Add/Update with empty boxes can't overwrite that copy.
+      setAccountDetails({ ...AccountDetails, ...EMPTY_AMOUNTS });
+      setallinput(false);
     }
     // else{
     //   setOpen({
@@ -1476,6 +1531,8 @@ const EditApprovedCases = () => {
           });
           setAccountNumbersFromStore(Numbers);
           setAccountNumber(Numbers[0]);
+          // the first account's saved amounts are shown: Update replaces them
+          amountsLoadedRef.current = true;
           setAccountDetails(AccountDetails[0]);
           setAccountSancationInfo(AccountSancationInfo[0]);
           setAccountCollateral(AccountCollateral[0]);
@@ -1764,14 +1821,14 @@ const EditApprovedCases = () => {
     if (additionalDetailsSection.Remarks == 1) {
       setCollateralSection({
         ...collateralSection,
-        // WillfullDefaulter: 2,
+        WillfullDefaulter: 2, // Settlement -> willful defaulter No (QA, Dec 2026)
         RightOfRecovery: 1,
       });
     } else if (additionalDetailsSection.Remarks == 2) {
       setCollateralSection({
         ...collateralSection,
         RightOfRecovery: 2,
-        // WillfullDefaulter: 1,
+        WillfullDefaulter: 1, // Book Cleaning -> willful defaulter Yes (QA, Dec 2026)
       });
     }
   }, [additionalDetailsSection.Remarks]);
@@ -2139,7 +2196,7 @@ const EditApprovedCases = () => {
                 rows={AccountCollateralValue}
                 columns={column}
                 scroll={{ x: "max-content" }}
-                pagination={true}
+                pagination={{ pageSize: 5, showSizeChanger: false }}
               />
             </Col>
           </Row>
@@ -2345,6 +2402,7 @@ const EditApprovedCases = () => {
                 name="WillfullDefaulter"
                 defaultValue={2}
                 value={collateralSection.WillfullDefaulter}
+                disabled={additionalDetailsSection.Remarks == 1 || additionalDetailsSection.Remarks == 2}
               >
                 <Radio value={1}>Yes</Radio>
                 <Radio value={2}>No</Radio>

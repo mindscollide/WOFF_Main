@@ -44,6 +44,9 @@ const SelectBox = memo(
     // error / helperText: red border and a message under the field
     error,
     helperText,
+    // reselect: also call `change` when the item already shown is picked
+    // again (antd's onChange skips that)
+    reselect,
   }) => {
     const options = option ? option : content;
     const isEmptyValue =
@@ -112,6 +115,9 @@ const SelectBox = memo(
           // at its own intrinsic width instead of the Col's full width.
           style={{ width: width ? width : "100%" }}
           onChange={handleChange}
+          onSelect={(idx) => {
+            if (reselect && idx === selectedIndex) handleChange(idx);
+          }}
           onClear={() => change(fieldEvent(null), null)}
           filterOption={(input, opt) =>
             (opt?.label ?? "").toLowerCase().includes(input.toLowerCase())

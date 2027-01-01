@@ -566,7 +566,9 @@ const PendingApprovals = () => {
             id={"table-to-xls"}
             rows={visibleRows}
             columns={columns}
-            scroll={{ x: "max-content" }}
+            // fits the page: no horizontal bar, headers wrap (QA, Jan 2027)
+            className="tableFitWidth"
+            scroll={{ x: undefined }}
           />
         </Col>
       </Row>
@@ -630,6 +632,8 @@ const PendingApprovals = () => {
         <Table
           rows={filteredApprovalHistRow && filteredApprovalHistRow}
           columns={viewApprovalColumn}
+          className="tableFitWidth"
+          scroll={{ x: undefined }}
         />
       </Modal>
     </>

@@ -16,3 +16,9 @@
 .ant-table-thead > tr > th {
   white-space: nowrap !important;
 }
+
+/* opt-in for tables that must fit without a horizontal bar: headers wrap
+   (QA, Jan 2027: Manager Pending Approvals) */
+.tableFitWidth .ant-table-thead > tr > th {
+  white-space: normal !important;
+}

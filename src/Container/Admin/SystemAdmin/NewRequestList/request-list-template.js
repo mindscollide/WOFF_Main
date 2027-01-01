@@ -27,7 +27,8 @@ const RequestListTemplate = ({ data }) => {
   const Rejected = 7;
   const [comment, setComment] = useState("");
   const Comments = (e) => {
-    let value = e.target.value;
+    // letters, digits and spaces only, up to 500 characters (QA, Jan 2027)
+    let value = e.target.value.replace(/[^a-zA-Z0-9 ]/g, "").slice(0, 500);
     setComment(value);
     if (value.length > 0) {
       setBtnDisplay(false);
